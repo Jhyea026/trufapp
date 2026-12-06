@@ -17,8 +17,33 @@ class ProdutoService {
       }
 
       final response = await query.order('nome', ascending: true);
+      final produtos = (response as List)
+          .map((item) => Produto.fromJson(item))
+          .toList();
 
-      return (response as List).map((item) => Produto.fromJson(item)).toList();
+      if (produtos.isEmpty) return produtos;
+
+      final idsProdutos = produtos.map((p) => p.id).toList();
+      final estoqueResponse = await _client
+          .from('v_estoque_produto')
+          .select('id_produto, estoque_geral, estoque_casa, estoque_rua')
+          .inFilter('id_produto', idsProdutos);
+
+      final estoquePorProduto = <int, Map<String, dynamic>>{
+        for (final linha in (estoqueResponse as List))
+          linha['id_produto'] as int: linha,
+      };
+
+      return produtos.map((produto) {
+        final dadosEstoque = estoquePorProduto[produto.id];
+        if (dadosEstoque == null) return produto;
+
+        return produto.copiarComEstoque(
+          estoqueGeral: dadosEstoque['estoque_geral'] as int,
+          estoqueCasa: dadosEstoque['estoque_casa'] as int,
+          estoqueRua: dadosEstoque['estoque_rua'] as int,
+        );
+      }).toList();
     } catch (e) {
       throw Exception('Erro ao buscar produtos: $e');
     }
@@ -66,7 +91,7 @@ class ProdutoService {
     }
   }
 
-  Future<void> salvarProduto({
+  Future<int> salvarProduto({
     int? id,
     required String nome,
     String? sabor,
@@ -88,9 +113,15 @@ class ProdutoService {
     };
 
     if (id == null) {
-      await _client.from('produto').insert(dados);
+      final response = await _client
+          .from('produto')
+          .insert(dados)
+          .select('id')
+          .single();
+      return response['id'] as int;
     } else {
       await _client.from('produto').update(dados).eq('id', id);
+      return id;
     }
   }
 }

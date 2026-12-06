@@ -1,5 +1,3 @@
-// ignore_for_file: deprecated_member_use
-
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:get/get.dart';
@@ -95,6 +93,7 @@ class ProdutosPage extends StatelessWidget {
                       controller.produtos.isEmpty) {
                     return const Center(child: CircularProgressIndicator());
                   }
+
                   if (controller.produtos.isEmpty) {
                     return Center(
                       child: Column(
@@ -115,6 +114,7 @@ class ProdutosPage extends StatelessWidget {
                       ),
                     );
                   }
+
                   return RefreshIndicator(
                     onRefresh: controller.carregarProdutos,
                     child: SingleChildScrollView(
@@ -150,17 +150,7 @@ class ProdutosPage extends StatelessWidget {
                                   width: 60,
                                   height: 60,
                                   decoration: BoxDecoration(
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Colors.black.withOpacity(0.25),
-                                        blurRadius: 4,
-                                        spreadRadius: 1,
-                                        offset: const Offset(0, 2),
-                                      ),
-                                    ],
-                                    color: produto.imagemUrl == null
-                                        ? AppColors.darkMocha450
-                                        : null,
+                                    color: AppColors.darkMocha450,
                                     borderRadius: BorderRadius.circular(10),
                                     image: produto.imagemUrl != null
                                         ? DecorationImage(
@@ -200,10 +190,61 @@ class ProdutosPage extends StatelessWidget {
                                         mainAxisAlignment:
                                             MainAxisAlignment.spaceBetween,
                                         children: [
-                                          AppText(
-                                            text: 'Estoque: —',
-                                            fontSize: 18,
-                                            color: AppColors.darkMocha240,
+                                          Row(
+                                            spacing: 8,
+                                            children: [
+                                              Row(
+                                                spacing: 4,
+                                                children: [
+                                                  Icon(
+                                                    LucideIcons.box,
+                                                    color:
+                                                        AppColors.darkMocha240,
+                                                  ),
+                                                  AppText(
+                                                    text:
+                                                        '${produto.estoqueGeral}',
+                                                    fontSize: 18,
+                                                    color:
+                                                        AppColors.darkMocha240,
+                                                  ),
+                                                ],
+                                              ),
+                                              Row(
+                                                spacing: 4,
+                                                children: [
+                                                  Icon(
+                                                    LucideIcons.store,
+                                                    color:
+                                                        AppColors.darkMocha240,
+                                                  ),
+                                                  AppText(
+                                                    text:
+                                                        '${produto.estoqueCasa}',
+                                                    fontSize: 18,
+                                                    color:
+                                                        AppColors.darkMocha240,
+                                                  ),
+                                                ],
+                                              ),
+                                              Row(
+                                                spacing: 4,
+                                                children: [
+                                                  Icon(
+                                                    LucideIcons.hand_helping,
+                                                    color:
+                                                        AppColors.darkMocha240,
+                                                  ),
+                                                  AppText(
+                                                    text:
+                                                        '${produto.estoqueRua}',
+                                                    fontSize: 18,
+                                                    color:
+                                                        AppColors.darkMocha240,
+                                                  ),
+                                                ],
+                                              ),
+                                            ],
                                           ),
                                           AppText(
                                             text:

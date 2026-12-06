@@ -6,12 +6,14 @@ import 'package:get/get.dart';
 import 'package:trufapp/app/core/models/categoria_model.dart';
 import 'package:trufapp/app/pages/produtos/produtos_controller.dart';
 import 'package:trufapp/app/services/categoria_service.dart';
+import 'package:trufapp/app/services/estoque_service.dart';
 
 import 'produto_service.dart';
 
 class NovoProdutoController extends GetxController {
   final ProdutoService _produtoService = ProdutoService();
   final CategoriaService _categoriaService = CategoriaService();
+  final EstoqueService _estoqueService = EstoqueService();
 
   final Rxn<Uint8List> imagemProduto = Rxn<Uint8List>();
 
@@ -35,7 +37,8 @@ class NovoProdutoController extends GetxController {
 
   int? categoriaSelecionada;
 
-  // 👇 era String?, agora int? (produto.id é bigint sequencial)
+  int _estoqueAtualCasa = 0;
+
   final int? idProdutoEdicao;
 
   NovoProdutoController({this.idProdutoEdicao});
@@ -101,6 +104,11 @@ class NovoProdutoController extends GetxController {
 
       imagemUrlAtual = produto.imagemUrl;
 
+      _estoqueAtualCasa = await _estoqueService.buscarQuantidadeCasa(
+        idProdutoEdicao!,
+      );
+      estoqueController.text = _estoqueAtualCasa.toString();
+
       update();
     } catch (e) {
       Get.snackbar(
@@ -110,7 +118,7 @@ class NovoProdutoController extends GetxController {
       );
     } finally {
       carregandoProduto.value = false;
-      update(); // 👈 garante que o GetBuilder reconstrói e tira o loading da tela
+      update();
     }
   }
 
@@ -141,8 +149,6 @@ class NovoProdutoController extends GetxController {
     return erros;
   }
 
-  // 👇 SEM parâmetro próprio: usa sempre o campo idProdutoEdicao da classe,
-  // que já veio corretamente do construtor (evita o bug de shadowing).
   Future<void> salvarComValidacao() async {
     final erros = _validarCampos();
 
@@ -178,8 +184,8 @@ class NovoProdutoController extends GetxController {
         urlImagem = imagemUrlAtual;
       }
 
-      await _produtoService.salvarProduto(
-        id: idProdutoEdicao, // 👈 agora vem sempre do campo da classe
+      final idProdutoSalvo = await _produtoService.salvarProduto(
+        id: idProdutoEdicao,
         nome: nomeController.text.trim(),
         sabor: saborController.text.trim().isEmpty
             ? null
@@ -190,6 +196,30 @@ class NovoProdutoController extends GetxController {
         preco: double.tryParse(precoController.text.replaceAll(',', '.')) ?? 0,
         imagemUrl: urlImagem,
       );
+
+      // Registra o movimento de estoque (ambiente Casa).
+      final quantidadeInformada = int.tryParse(estoqueController.text) ?? 0;
+
+      if (idProdutoEdicao == null) {
+        if (quantidadeInformada > 0) {
+          await _estoqueService.registrarMovimento(
+            idProduto: idProdutoSalvo,
+            delta: quantidadeInformada,
+            tipo: 'entrada_compra',
+            observacao: 'Estoque inicial do cadastro',
+          );
+        }
+      } else {
+        final delta = quantidadeInformada - _estoqueAtualCasa;
+        if (delta != 0) {
+          await _estoqueService.registrarMovimento(
+            idProduto: idProdutoSalvo,
+            delta: delta,
+            tipo: 'ajuste',
+            observacao: 'Ajuste via edição de produto',
+          );
+        }
+      }
 
       Get.back();
 
