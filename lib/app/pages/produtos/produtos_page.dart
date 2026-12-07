@@ -116,6 +116,7 @@ class ProdutosPage extends StatelessWidget {
                   }
 
                   return RefreshIndicator(
+                    color: AppColors.darkMocha420,
                     onRefresh: controller.carregarProdutos,
                     child: SingleChildScrollView(
                       physics: const AlwaysScrollableScrollPhysics(),
@@ -150,7 +151,9 @@ class ProdutosPage extends StatelessWidget {
                                   width: 60,
                                   height: 60,
                                   decoration: BoxDecoration(
-                                    color: AppColors.darkMocha450,
+                                    color: produto.imagemUrl != null
+                                        ? null
+                                        : AppColors.darkMocha450,
                                     borderRadius: BorderRadius.circular(10),
                                     image: produto.imagemUrl != null
                                         ? DecorationImage(

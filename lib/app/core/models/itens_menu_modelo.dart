@@ -5,5 +5,9 @@ class ItensMenuModelo {
   final IconData icone;
   final Widget tela;
 
-  ItensMenuModelo({required this.chave, required this.icone, required this.tela});
+  ItensMenuModelo({
+    required this.chave,
+    required this.icone,
+    required this.tela,
+  });
 }
