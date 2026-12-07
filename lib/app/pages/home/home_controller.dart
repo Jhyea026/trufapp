@@ -8,7 +8,6 @@ import 'package:trufapp/app/core/routes/pages_routes.dart';
 import 'package:trufapp/app/pages/carrinho/carrinho_page.dart';
 import 'package:trufapp/app/pages/clientes/clientes_page.dart';
 import 'package:trufapp/app/pages/dashboard/dashboard_page.dart';
-import 'package:trufapp/app/pages/configuracoes/configuracoes_pages.dart';
 import 'package:trufapp/app/pages/produtos/produtos_page.dart';
 import 'package:trufapp/app/pages/vendas/vendas_pages.dart';
 
@@ -24,36 +23,26 @@ class HomeController extends GetxController {
     ),
     ItensMenuModelo(
       chave: "vendas",
-      icone: LucideIcons.badge_dollar_sign,
+      icone: LucideIcons.shopping_bag,
       tela: const VendasPages(),
+    ),
+    ItensMenuModelo(
+      chave: "carrinho",
+      icone: LucideIcons.plus,
+      tela: const CarrinhoPage(),
     ),
     ItensMenuModelo(
       chave: "produtos",
       icone: LucideIcons.box,
       tela: const Center(child: ProdutosPage()),
     ),
-    ItensMenuModelo(
-      chave: "carrinho",
-      icone: LucideIcons.shopping_cart,
-      tela: const CarrinhoPage(),
-    ),
+    // Carrinho tava aqui
     ItensMenuModelo(
       chave: "clientes",
       icone: LucideIcons.users,
       tela: const ClientesPage(),
     ),
-    // ItensMenuModelo(
-    //   chave: "relatorios",
-    //   icone: LucideIcons.chart_no_axes_combined,
-    //   tela: const Center(
-    //     child: AppText(text: "Relatorios", color: AppColors.darkMocha240),
-    //   ),
-    // ),
-    ItensMenuModelo(
-      chave: "configuracoes",
-      icone: LucideIcons.settings,
-      tela: const ConfiguracoesPages(),
-    ),
+    // Relatório tava aqui
   ].obs;
 
   void mudarAbas(int index) {

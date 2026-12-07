@@ -7,6 +7,7 @@ import 'package:trufapp/app/core/components/custom_avatar.dart';
 import 'package:trufapp/app/core/components/custom_icon_button_navigation.dart';
 import 'package:trufapp/app/core/theme/app_colors.dart';
 import 'package:trufapp/app/core/theme/app_fonts_weight.dart';
+import 'package:trufapp/app/pages/configuracoes/configuracoes_pages.dart';
 import 'package:trufapp/app/pages/home/home_controller.dart';
 
 class HomePage extends StatelessWidget {
@@ -51,16 +52,21 @@ class HomePage extends StatelessWidget {
                 padding: const EdgeInsets.only(left: 12, right: 12),
                 child: Row(
                   children: [
-                    CustomAvatar(
-                      size: 56,
-                      corFundo: AppColors.darkMocha460,
-                      filho: Padding(
-                        padding: const EdgeInsets.all(14.0),
-                        child: AppText(
-                          text: "JH",
-                          color: AppColors.lightMocha10,
-                          fontWeight: AppFontsWeight.semiBold,
-                          fontSize: 100,
+                    GestureDetector(
+                      onTap: () {
+                        Get.to(ConfiguracoesPages());
+                      },
+                      child: CustomAvatar(
+                        size: 56,
+                        corFundo: AppColors.darkMocha460,
+                        filho: Padding(
+                          padding: const EdgeInsets.all(14.0),
+                          child: AppText(
+                            text: "JH",
+                            color: AppColors.lightMocha10,
+                            fontWeight: AppFontsWeight.semiBold,
+                            fontSize: 100,
+                          ),
                         ),
                       ),
                     ),
@@ -68,10 +74,11 @@ class HomePage extends StatelessWidget {
                     Row(
                       spacing: 24,
                       children: [
+                        //Vai aparecer quando tiver algo no carrinho
                         InkWell(
-                          onTap: homeController.mudarAmbiente,
+                          // onTap: homeController.mudarAmbiente,
                           child: const Icon(
-                            LucideIcons.arrow_right_left,
+                            LucideIcons.shopping_cart,
                             color: Colors.white,
                           ),
                         ),
