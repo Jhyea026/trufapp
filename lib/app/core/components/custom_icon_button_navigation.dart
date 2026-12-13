@@ -43,7 +43,7 @@ class _CustomIconButtonNavigationState
             ),
             child: Icon(
               widget.icone,
-              size: isHover ? 34 : 32,
+              size: isHover ? 30 : 28,
               color: widget.corIcone,
             ),
           ),

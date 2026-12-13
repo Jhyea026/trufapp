@@ -2,12 +2,21 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:trufapp/app/core/models/cliente_venda.dart';
 import 'package:trufapp/app/core/models/produto_venda.dart';
 
+/// Tudo o que a nova venda busca ou grava no Supabase fica aqui.
+///
+/// O controller não sabe nada de tabelas nem de colunas: ele só chama
+/// estes métodos. Se o banco mudar, só este arquivo muda.
 class NovaVendaRepository {
   final SupabaseClient _db;
 
   NovaVendaRepository({SupabaseClient? db})
     : _db = db ?? Supabase.instance.client;
 
+  /// Produtos ativos, com categoria e estoque por local.
+  ///
+  /// Faz duas consultas ao mesmo tempo:
+  /// - tabela "produto", trazendo junto o nome da "categoria";
+  /// - view "v_estoque_produto", que já soma o estoque da casa e da rua.
   Future<List<ProdutoVenda>> buscarProdutos() async {
     final resultados = await Future.wait<List<Map<String, dynamic>>>([
       _db
@@ -108,5 +117,75 @@ class NovaVendaRepository {
         .limit(1);
     if (linhas.isEmpty) return null;
     return (linhas.first['pontos_resgate'] as num).toInt();
+  }
+
+  /// Configurações do negócio que a venda usa, da tabela
+  /// "configuracao_negocio": taxas da maquininha (%) e se a fidelidade
+  /// está ligada. As taxas servem só para a estimativa na tela: o valor
+  /// oficial é calculado e gravado pelo banco quando a venda é paga.
+  Future<({double credito, double debito, bool fidelidadeAtiva})>
+  buscarConfiguracao() async {
+    final linha = await _db
+        .from('configuracao_negocio')
+        .select(
+          'pagamento_taxa_credito, pagamento_taxa_debito, fidelidade_ativa',
+        )
+        .eq('id', 1)
+        .maybeSingle();
+    return (
+      credito: (linha?['pagamento_taxa_credito'] as num?)?.toDouble() ?? 0,
+      debito: (linha?['pagamento_taxa_debito'] as num?)?.toDouble() ?? 0,
+      fidelidadeAtiva: linha?['fidelidade_ativa'] as bool? ?? false,
+    );
+  }
+
+  /// Saldo de pontos atual do cliente (o banco atualiza depois da venda).
+  Future<int> buscarSaldoPontos(int idCliente) async {
+    final linha = await _db
+        .from('cliente')
+        .select('saldo_pontos')
+        .eq('id', idCliente)
+        .single();
+    return (linha['saldo_pontos'] as num).toInt();
+  }
+
+  /// Id do local de estoque no banco (tabela "ambiente"), usando as
+  /// funções id_casa e id_rua que já existem.
+  Future<int> buscarIdAmbiente(LocalEstoque local) async {
+    final funcao = local == LocalEstoque.mao ? 'id_rua' : 'id_casa';
+    final resposta = await _db.rpc(funcao);
+    if (resposta == null) {
+      throw Exception('Local de estoque não encontrado');
+    }
+    return (resposta as num).toInt();
+  }
+
+  /// Grava a venda pela função "registrar_venda" do banco, que também
+  /// dá baixa no estoque, calcula os pontos e a taxa do cartão.
+  /// Devolve o número da venda.
+  ///
+  /// [itens]: {id do produto: quantidade}.
+  /// [metodo]: 'pix', 'dinheiro', 'credito', 'debito' ou 'pendente'.
+  Future<int> registrarVenda({
+    required int idAmbiente,
+    required int? idCliente,
+    required String metodo,
+    required Map<int, int> itens,
+    required double desconto,
+  }) async {
+    final resposta = await _db.rpc(
+      'registrar_venda',
+      params: {
+        'p_ambiente': idAmbiente,
+        'p_cliente': idCliente,
+        'p_metodo': metodo,
+        'p_itens': [
+          for (final item in itens.entries)
+            {'id_produto': item.key, 'quantidade': item.value},
+        ],
+        'p_desconto': desconto,
+      },
+    );
+    return (resposta as num).toInt();
   }
 }

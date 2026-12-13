@@ -4,11 +4,21 @@ import 'package:trufapp/app/core/theme/app_colors.dart';
 import 'package:trufapp/app/core/theme/app_fonts_weight.dart';
 import 'package:trufapp/app/core/components/botao_primario.dart';
 
+/// Barra fixa no rodapé da nova venda:
+///
+///   3 itens
+///   R$ 7,50                 [ Continuar ]
+///
+/// Recebe os textos já prontos. Quem calcula o total e decide o texto
+/// do botão é o controller; o widget só exibe.
 class NovaVendaRodape extends StatelessWidget {
   final String resumo;
   final String total;
   final String textoAcao;
   final VoidCallback? onAcao;
+
+  /// Mostra o botão carregando (ex.: enquanto salva a venda).
+  final bool carregando;
 
   const NovaVendaRodape({
     super.key,
@@ -16,6 +26,7 @@ class NovaVendaRodape extends StatelessWidget {
     required this.total,
     required this.textoAcao,
     required this.onAcao,
+    this.carregando = false,
   });
 
   @override
@@ -52,7 +63,11 @@ class NovaVendaRodape extends StatelessWidget {
                   ],
                 ),
               ),
-              BotaoPrimario(texto: textoAcao, onPressed: onAcao),
+              BotaoPrimario(
+                texto: textoAcao,
+                onPressed: onAcao,
+                carregando: carregando,
+              ),
             ],
           ),
         ),

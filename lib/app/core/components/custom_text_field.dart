@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:trufapp/app/core/theme/app_colors.dart';
 import 'package:trufapp/app/core/theme/app_fonts_weight.dart';
@@ -8,19 +9,47 @@ class CustomTextField extends StatefulWidget {
   final String hintText;
   final TextEditingController controller;
   final VoidCallback? onChanged;
-  final double? width, height, fontSize;
+  final double? width, height;
   final BorderRadius? borderRadius;
   final Widget Function(bool hasFocus)? prefixBuilder; // <-- mudou aqui
-  final Color? borderColor,
-      colorHint,
-      textColor,
-      focusBorderColor,
-      cursorColor,
-      fillColor;
+  final Color? borderColor, colorHint, textColor, focusBorderColor, cursorColor;
   final bool obscure;
+
+  // Parâmetros opcionais. Sem eles, o campo fica igual ao de antes.
+
+  /// Cor de fundo do campo. Nulo = transparente.
+  final Color? fillColor;
+
+  /// Tamanho da fonte do texto e da dica. Nulo = texto em 18 e dica no padrão.
+  final double? fontSize;
+
+  /// Peso da fonte do texto digitado. Nulo = light.
   final String? fontWeight;
+
+  /// Tipo de teclado (busca, número, telefone...). Nulo = teclado normal.
   final TextInputType? keyboardType;
+
+  /// Mostra um "x" à direita para apagar o texto. Padrão = não mostra.
   final bool mostrarLimpar;
+
+  /// Máscaras aplicadas enquanto digita (ex.: MoedaInputFormatter).
+  /// Nulo = sem máscara.
+  final List<TextInputFormatter>? inputFormatters;
+
+  /// Espessura da borda quando o campo não está em foco. Nulo = 1.
+  final double? borderWidth;
+
+  /// Abre já com o cursor no campo. Padrão = não.
+  final bool autofocus;
+
+  /// Maiúsculas automáticas (ex.: TextCapitalization.words para nomes).
+  final TextCapitalization textCapitalization;
+
+  /// Botão de ação do teclado (ex.: next = pula para o próximo campo).
+  final TextInputAction? textInputAction;
+
+  /// Chamado quando a pessoa toca no botão de ação do teclado.
+  final ValueChanged<String>? onSubmitted;
 
   const CustomTextField({
     super.key,
@@ -42,6 +71,12 @@ class CustomTextField extends StatefulWidget {
     this.fontWeight,
     this.keyboardType,
     this.mostrarLimpar = false,
+    this.inputFormatters,
+    this.borderWidth,
+    this.autofocus = false,
+    this.textCapitalization = TextCapitalization.none,
+    this.textInputAction,
+    this.onSubmitted,
   });
 
   @override
@@ -98,6 +133,11 @@ class _CustomTextFieldState extends State<CustomTextField> {
         cursorColor: widget.cursorColor ?? AppColors.lightMocha10,
         obscureText: widget.obscure,
         keyboardType: widget.keyboardType,
+        inputFormatters: widget.inputFormatters,
+        autofocus: widget.autofocus,
+        textCapitalization: widget.textCapitalization,
+        textInputAction: widget.textInputAction,
+        onSubmitted: widget.onSubmitted,
         style: textStyle(
           color: widget.textColor ?? AppColors.lightMocha10,
           fontSize: widget.fontSize ?? 18,
@@ -116,6 +156,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
             borderRadius: widget.borderRadius ?? BorderRadius.circular(10),
             borderSide: BorderSide(
               color: widget.borderColor ?? AppColors.lightMocha10,
+              width: widget.borderWidth ?? 1,
             ),
           ),
           focusedBorder: OutlineInputBorder(

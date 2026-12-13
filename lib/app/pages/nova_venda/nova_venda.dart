@@ -8,6 +8,8 @@ import 'package:trufapp/app/pages/nova_venda/passos/passo_produtos.dart';
 import 'package:trufapp/app/pages/nova_venda/widgets/nova_venda_cabecalho.dart';
 import 'package:trufapp/app/pages/nova_venda/widgets/nova_venda_rodape.dart';
 
+/// Página da nova venda. Ela só monta a estrutura:
+/// topo (cabeçalho), meio (passo atual) e rodapé (total + botão).
 class NovaVendaPage extends StatelessWidget {
   const NovaVendaPage({super.key});
 
@@ -63,7 +65,10 @@ class NovaVendaPage extends StatelessWidget {
             resumo: controller.resumoRodape,
             total: controller.totalFormatado,
             textoAcao: controller.textoAcao,
-            onAcao: controller.avancar,
+            // Nulo deixa o botão cinza e desativado.
+            onAcao: controller.podeAvancar ? controller.avancar : null,
+            // Enquanto salva: bolinha girando, sem aceitar novo toque.
+            carregando: controller.salvando.value,
           ),
         ),
       ),

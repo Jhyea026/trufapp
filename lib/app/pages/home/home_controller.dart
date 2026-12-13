@@ -17,12 +17,12 @@ class HomeController extends GetxController {
 
   RxList<ItensMenuModelo> itensMenu = [
     ItensMenuModelo(
-      chave: "home",
+      chave: "Home",
       icone: LucideIcons.house,
       tela: DashboardPage(),
     ),
     ItensMenuModelo(
-      chave: "vendas",
+      chave: "Vendas",
       icone: LucideIcons.shopping_bag,
       tela: const VendasPages(),
     ),
@@ -32,13 +32,13 @@ class HomeController extends GetxController {
       tela: const CarrinhoPage(),
     ),
     ItensMenuModelo(
-      chave: "produtos",
+      chave: "Produtos",
       icone: LucideIcons.box,
       tela: const Center(child: ProdutosPage()),
     ),
     // Carrinho tava aqui
     ItensMenuModelo(
-      chave: "clientes",
+      chave: "Clientes",
       icone: LucideIcons.users,
       tela: const ClientesPage(),
     ),

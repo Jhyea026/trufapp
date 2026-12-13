@@ -1,14 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:get/get.dart';
+import 'package:trufapp/app/core/components/_dialogs/_defaults/cards/card_bottom_sheet.dart';
+import 'package:trufapp/app/core/components/_dialogs/_defaults/cards/card_modal.dart';
+import 'package:trufapp/app/core/components/_dialogs/bottomsheets/bts_novo_cliente.dart';
 import 'package:trufapp/app/core/components/app_campo_busca.dart';
 import 'package:trufapp/app/core/components/app_estado_lista.dart';
 import 'package:trufapp/app/core/components/apptext.dart';
+import 'package:trufapp/app/core/models/cliente.dart';
 import 'package:trufapp/app/core/theme/app_colors.dart';
 import 'package:trufapp/app/core/theme/app_fonts_weight.dart';
 import 'package:trufapp/app/pages/nova_venda/nova_venda_controller.dart';
 import 'package:trufapp/app/pages/nova_venda/widgets/cliente_venda_linha.dart';
+import 'package:trufapp/app/utils/telefone.dart';
 
+/// Passo "Cliente" da nova venda:
+///
+///   [ busca ]
+///   Venda sem cliente
+///   Clientes
+///   linha de cliente
+///   ─────────────
+///   ...
+///   (+) Cadastrar novo cliente
 class PassoCliente extends StatelessWidget {
   const PassoCliente({super.key});
 
@@ -48,13 +62,38 @@ class PassoCliente extends StatelessWidget {
                   ),
                 ),
                 ..._listaDeClientes(controller),
-                _BotaoCadastrarCliente(onTap: controller.cadastrarNovoCliente),
+                _BotaoCadastrarCliente(
+                  onTap: () => _abrirCadastroCliente(controller),
+                ),
               ],
             ),
           ),
         ),
       ],
     );
+  }
+
+  /// Abre o cadastro de cliente que o app já tem, do mesmo jeito que a
+  /// tela de Clientes: modal no computador, bottom sheet no celular.
+  /// Se um cliente for cadastrado, ele já fica selecionado na venda.
+  Future<void> _abrirCadastroCliente(NovaVendaController controller) async {
+    // Na venda, o cadastro só devolve o cliente (sem abrir "Informações")
+    // e oferece "Usar Fulano" se o telefone já for de alguém.
+    const painel = BtsNovoCliente(
+      abrirInformacoesAoSalvar: false,
+      permitirUsarExistente: true,
+    );
+
+    final resultado = Get.width > 600
+        ? await Get.dialog(CardModal(filho: painel))
+        : await Get.bottomSheet(
+            CardBottomSheet(filho: painel),
+            isScrollControlled: true,
+          );
+
+    // Cadastrou (ou escolheu "Usar Fulano")? Já seleciona.
+    // Fechou sem salvar? Nada muda.
+    if (resultado is Cliente) controller.aoCadastrarCliente(resultado);
   }
 
   /// Clientes separados por linhas, ou o estado da lista
@@ -96,7 +135,9 @@ class PassoCliente extends StatelessWidget {
       linhas.add(
         ClienteVendaLinha(
           titulo: cliente.nome,
-          subtitulo: cliente.telefone ?? 'Sem telefone',
+          subtitulo: cliente.telefone == null
+              ? 'Sem telefone'
+              : Telefone.formatar(cliente.telefone),
           iniciais: cliente.iniciais,
           pontos: cliente.saldoPontos,
           metaPontos: controller.metaPontos.value,
