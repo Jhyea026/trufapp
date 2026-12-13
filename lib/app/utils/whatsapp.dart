@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:trufapp/app/utils/telefone.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -12,11 +13,18 @@ import 'package:url_launcher/url_launcher.dart';
 class WhatsApp {
   WhatsApp._(); // só métodos estáticos
 
+  /// Celular (iPhone ou Android), seja no app ou no navegador/PWA.
+  static bool get _celular =>
+      defaultTargetPlatform == TargetPlatform.iOS ||
+      defaultTargetPlatform == TargetPlatform.android;
+
   /// Monta o link do WhatsApp.
   ///
-  /// Usa api.whatsapp.com/send em vez de wa.me: o wa.me redireciona
-  /// para esse mesmo endereço e, no redirecionamento, estraga os emojis
-  /// (eles chegam como "�"). Indo direto, o texto chega intacto.
+  /// - No celular: "whatsapp://send", que abre o app do WhatsApp direto,
+  ///   sem carregar nenhuma página. No PWA do iPhone, abrir uma página
+  ///   (como wa.me) deixava a tela do app em branco ao voltar.
+  /// - No computador: "api.whatsapp.com/send", que abre o WhatsApp Web.
+  ///   (Não usa wa.me: o redirecionamento dele estraga os emojis.)
   static Uri link({String? telefone, required String texto}) {
     final digitos = Telefone.apenasDigitos(telefone ?? '');
     // Telefone brasileiro (10 ou 11 dígitos) ganha o código do país.
@@ -24,8 +32,12 @@ class WhatsApp {
         ? ''
         : (digitos.length <= 11 ? '55$digitos' : digitos);
     final destino = numero.isEmpty ? '' : 'phone=$numero&';
+    final mensagem = 'text=${Uri.encodeComponent(texto)}';
+
     return Uri.parse(
-      'https://api.whatsapp.com/send?${destino}text=${Uri.encodeComponent(texto)}',
+      _celular
+          ? 'whatsapp://send?$destino$mensagem'
+          : 'https://api.whatsapp.com/send?$destino$mensagem',
     );
   }
 
@@ -37,6 +49,11 @@ class WhatsApp {
     return launchUrl(
       link(telefone: telefone, texto: texto),
       mode: LaunchMode.externalApplication,
+      // No celular, o link só "chama" o app do WhatsApp: abrindo na
+      // própria janela ('_self'), o app não navega para outra página e
+      // continua na mesma tela quando você volta. No computador, abre
+      // o WhatsApp Web em outra aba ('_blank').
+      webOnlyWindowName: _celular ? '_self' : '_blank',
     );
   }
 }
