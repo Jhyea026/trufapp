@@ -91,7 +91,11 @@ class ProdutosPage extends StatelessWidget {
                 child: Obx(() {
                   if (controller.carregando.value &&
                       controller.produtos.isEmpty) {
-                    return const Center(child: CircularProgressIndicator());
+                    return const Center(
+                      child: CircularProgressIndicator(
+                        color: AppColors.darkMocha420,
+                      ),
+                    );
                   }
 
                   if (controller.produtos.isEmpty) {

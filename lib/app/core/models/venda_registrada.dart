@@ -1,0 +1,71 @@
+/// Uma linha do comprovante: "2x Trufa de Maracujá ... R$ 5,00".
+class ItemRegistrado {
+  final String nome;
+  final int quantidade;
+  final double precoUnitario;
+
+  const ItemRegistrado({
+    required this.nome,
+    required this.quantidade,
+    required this.precoUnitario,
+  });
+
+  double get total => precoUnitario * quantidade;
+}
+
+/// Venda que acabou de ser gravada no banco.
+/// Guarda o que o comprovante (tela de venda finalizada) precisa mostrar.
+class VendaRegistrada {
+  /// Número da venda no banco.
+  final int id;
+  final DateTime data;
+
+  /// Nome do cliente. Nulo = venda sem cliente.
+  final String? cliente;
+
+  /// Telefone do cliente (só números), para enviar o comprovante.
+  final String? telefoneCliente;
+
+  /// Saldo de pontos do cliente depois desta venda e a meta do brinde.
+  /// Nulo quando a fidelidade está desligada, a venda é sem cliente ou
+  /// não foi possível consultar. Nulo = sem linha de pontos no comprovante.
+  final int? saldoPontos;
+  final int? metaPontos;
+
+  /// "Estabelecimento" ou "Na mão".
+  final String local;
+
+  /// Ex.: "Pix", "Cartão · Crédito", "Pendente".
+  final String formaPagamento;
+
+  /// Falso quando é pendente (fiado).
+  final bool pago;
+
+  final List<ItemRegistrado> itens;
+  final double subtotal;
+  final double desconto;
+  final double total;
+
+  /// Estimativa da taxa do cartão e do que será recebido.
+  /// (O valor oficial fica gravado no banco.)
+  final double taxaValor;
+  final double valorLiquido;
+
+  const VendaRegistrada({
+    required this.id,
+    required this.data,
+    required this.cliente,
+    this.telefoneCliente,
+    this.saldoPontos,
+    this.metaPontos,
+    required this.local,
+    required this.formaPagamento,
+    required this.pago,
+    required this.itens,
+    required this.subtotal,
+    required this.desconto,
+    required this.total,
+    required this.taxaValor,
+    required this.valorLiquido,
+  });
+}

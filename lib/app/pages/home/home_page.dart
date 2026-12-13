@@ -9,10 +9,15 @@ import 'package:trufapp/app/core/theme/app_colors.dart';
 import 'package:trufapp/app/core/theme/app_fonts_weight.dart';
 import 'package:trufapp/app/pages/configuracoes/configuracoes_pages.dart';
 import 'package:trufapp/app/pages/home/home_controller.dart';
+import 'package:trufapp/app/pages/nova_venda/nova_venda.dart';
 
 class HomePage extends StatelessWidget {
   // late navigationController homeController;
   const HomePage({super.key});
+
+  // Chave do item do itensMenu que vira o botão central "Nova venda".
+  // Ajuste para a chave usada no HomeController.
+  static const String _chaveNovaVenda = 'nova_venda';
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +39,6 @@ class HomePage extends StatelessWidget {
   Widget _buildMobile(bool isConfig, HomeController homeController) {
     return Scaffold(
       backgroundColor: AppColors.lightMocha10,
-
       appBar: isConfig
           ? null
           : AppBar(
@@ -129,39 +133,138 @@ class HomePage extends StatelessWidget {
           ),
           Align(
             alignment: Alignment.bottomCenter,
+            child: _buildBarraMobile(homeController),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBarraMobile(HomeController homeController) {
+    const alturaBarra = 80.0;
+    const tamanhoBotao = 62.0; // círculo escuro
+    const anel = 5.0; // anel claro em volta
+    const elevacao = 26.0; // quanto o botão passa acima da barra
+    const diametroTotal = tamanhoBotao + anel * 2;
+
+    final itens = homeController.itensMenu;
+    final indiceNovaVenda = itens.indexWhere(
+      (item) => item.chave == _chaveNovaVenda,
+    );
+
+    Widget botaoAba(int index) {
+      return CustomIconButtonNavigation(
+        onTap: () => homeController.mudarAbas(index),
+        icone: itens[index].icone,
+        corIcone: homeController.abaSelecionada.value == index
+            ? AppColors.darkMocha410
+            : Colors.white,
+        cor: homeController.abaSelecionada.value == index
+            ? Colors.white
+            : Colors.transparent,
+      );
+    }
+
+    const decoracaoBarra = BoxDecoration(
+      color: AppColors.darkMocha410,
+      borderRadius: BorderRadius.only(
+        topLeft: Radius.circular(10),
+        topRight: Radius.circular(10),
+      ),
+    );
+
+    // Se a chave não existir, mantém a barra como era antes.
+    if (indiceNovaVenda == -1) {
+      return Row(
+        children: [
+          Expanded(
+            child: Container(
+              height: alturaBarra,
+              width: Get.width,
+              decoration: decoracaoBarra,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: List.generate(itens.length, botaoAba),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    // Demais abas, na ordem original, divididas entre os dois lados do botão.
+    final demais = [
+      for (var i = 0; i < itens.length; i++)
+        if (i != indiceNovaVenda) i,
+    ];
+    final metade = (demais.length / 2).ceil();
+    final esquerda = demais.sublist(0, metade);
+    final direita = demais.sublist(metade);
+
+    return SizedBox(
+      height: alturaBarra + elevacao,
+      width: Get.width,
+      child: Stack(
+        clipBehavior: Clip.none,
+        alignment: Alignment.bottomCenter,
+        children: [
+          Container(
+            height: alturaBarra,
+            width: Get.width,
+            decoration: decoracaoBarra,
             child: Row(
               children: [
                 Expanded(
-                  child: Container(
-                    height: 80,
-                    width: Get.width,
-                    decoration: const BoxDecoration(
-                      color: AppColors.darkMocha410,
-                      borderRadius: BorderRadius.only(
-                        topLeft: Radius.circular(10),
-                        topRight: Radius.circular(10),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
-                      children: List.generate(homeController.itensMenu.length, (
-                        index,
-                      ) {
-                        return CustomIconButtonNavigation(
-                          onTap: () => homeController.mudarAbas(index),
-                          icone: homeController.itensMenu[index].icone,
-                          corIcone: homeController.abaSelecionada.value == index
-                              ? AppColors.darkMocha410
-                              : Colors.white,
-                          cor: homeController.abaSelecionada.value == index
-                              ? Colors.white
-                              : Colors.transparent,
-                        );
-                      }),
-                    ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: esquerda.map(botaoAba).toList(),
+                  ),
+                ),
+                const SizedBox(width: diametroTotal + 16),
+                Expanded(
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    children: direita.map(botaoAba).toList(),
                   ),
                 ),
               ],
+            ),
+          ),
+          Positioned(
+            top: 0,
+            child: GestureDetector(
+              onTap: () => Get.to(() => const NovaVendaPage()),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: diametroTotal,
+                    height: diametroTotal,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.darkMocha460,
+                      border: Border.all(
+                        color: AppColors.lightMocha10,
+                        width: anel,
+                      ),
+                    ),
+                    child: const Icon(
+                      LucideIcons.plus,
+                      color: Colors.white,
+                      size: 30,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Nova venda',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
