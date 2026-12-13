@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:trufapp/app/core/theme/app_colors.dart';
 import 'package:trufapp/app/core/theme/app_fonts_weight.dart';
 import 'package:trufapp/app/utils/text_style.dart';
@@ -7,11 +8,19 @@ class CustomTextField extends StatefulWidget {
   final String hintText;
   final TextEditingController controller;
   final VoidCallback? onChanged;
-  final double? width, height;
+  final double? width, height, fontSize;
   final BorderRadius? borderRadius;
   final Widget Function(bool hasFocus)? prefixBuilder; // <-- mudou aqui
-  final Color? borderColor, colorHint, textColor, focusBorderColor, cursorColor;
+  final Color? borderColor,
+      colorHint,
+      textColor,
+      focusBorderColor,
+      cursorColor,
+      fillColor;
   final bool obscure;
+  final String? fontWeight;
+  final TextInputType? keyboardType;
+  final bool mostrarLimpar;
 
   const CustomTextField({
     super.key,
@@ -28,6 +37,11 @@ class CustomTextField extends StatefulWidget {
     this.textColor,
     this.focusBorderColor,
     this.cursorColor,
+    this.fillColor,
+    this.fontSize,
+    this.fontWeight,
+    this.keyboardType,
+    this.mostrarLimpar = false,
   });
 
   @override
@@ -48,6 +62,12 @@ class _CustomTextFieldState extends State<CustomTextField> {
     setState(() {}); // rebuild pra repintar o prefix quando o foco mudar
   }
 
+  void _limpar() {
+    widget.controller.clear();
+    widget.onChanged?.call();
+    setState(() {}); // esconde o "x" depois de limpar
+  }
+
   @override
   void dispose() {
     _focusNode.removeListener(_onFocusChange);
@@ -57,6 +77,8 @@ class _CustomTextFieldState extends State<CustomTextField> {
 
   @override
   Widget build(BuildContext context) {
+    final temTexto = widget.controller.text.isNotEmpty;
+
     return Container(
       alignment: Alignment.center,
       decoration: BoxDecoration(
@@ -68,18 +90,28 @@ class _CustomTextFieldState extends State<CustomTextField> {
       child: TextField(
         controller: widget.controller,
         focusNode: _focusNode, // <-- conecta o FocusNode
-        onChanged: (value) => widget.onChanged?.call(),
+        onChanged: (value) {
+          widget.onChanged?.call();
+          // Só redesenha se precisar mostrar ou esconder o "x".
+          if (widget.mostrarLimpar) setState(() {});
+        },
         cursorColor: widget.cursorColor ?? AppColors.lightMocha10,
         obscureText: widget.obscure,
+        keyboardType: widget.keyboardType,
         style: textStyle(
           color: widget.textColor ?? AppColors.lightMocha10,
-          fontSize: 18,
-          fontWeight: AppFontsWeight.light,
+          fontSize: widget.fontSize ?? 18,
+          fontWeight: widget.fontWeight ?? AppFontsWeight.light,
         ),
         decoration: InputDecoration(
-          hintStyle: textStyle(
-            color: widget.colorHint ?? AppColors.lightMocha10,
-          ),
+          filled: widget.fillColor != null,
+          fillColor: widget.fillColor,
+          hintStyle: widget.fontSize == null
+              ? textStyle(color: widget.colorHint ?? AppColors.lightMocha10)
+              : textStyle(
+                  color: widget.colorHint ?? AppColors.lightMocha10,
+                  fontSize: widget.fontSize!,
+                ),
           enabledBorder: OutlineInputBorder(
             borderRadius: widget.borderRadius ?? BorderRadius.circular(10),
             borderSide: BorderSide(
@@ -106,6 +138,16 @@ class _CustomTextFieldState extends State<CustomTextField> {
             minWidth: 0,
             minHeight: 0,
           ),
+          suffixIcon: widget.mostrarLimpar && temTexto
+              ? IconButton(
+                  onPressed: _limpar,
+                  icon: Icon(
+                    LucideIcons.x,
+                    size: 18,
+                    color: widget.colorHint ?? AppColors.lightMocha10,
+                  ),
+                )
+              : null,
           hintText: widget.hintText,
         ),
       ),

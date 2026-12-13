@@ -27,7 +27,7 @@ class HomeController extends GetxController {
       tela: const VendasPages(),
     ),
     ItensMenuModelo(
-      chave: "carrinho",
+      chave: "nova_venda",
       icone: LucideIcons.plus,
       tela: const CarrinhoPage(),
     ),
