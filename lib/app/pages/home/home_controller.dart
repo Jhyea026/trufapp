@@ -9,7 +9,7 @@ import 'package:trufapp/app/pages/carrinho/carrinho_page.dart';
 import 'package:trufapp/app/pages/clientes/clientes_page.dart';
 import 'package:trufapp/app/pages/dashboard/dashboard_page.dart';
 import 'package:trufapp/app/pages/produtos/produtos_page.dart';
-import 'package:trufapp/app/pages/vendas/vendas_pages.dart';
+import 'package:trufapp/app/pages/vendas/vendas_page.dart';
 
 class HomeController extends GetxController {
   RxBool carregando = false.obs;
@@ -24,7 +24,7 @@ class HomeController extends GetxController {
     ItensMenuModelo(
       chave: "Vendas",
       icone: LucideIcons.shopping_bag,
-      tela: const VendasPages(),
+      tela: const VendasPage(),
     ),
     ItensMenuModelo(
       chave: "nova_venda",

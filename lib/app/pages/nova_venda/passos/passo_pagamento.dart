@@ -1,16 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:get/get.dart';
-import 'package:trufapp/app/core/components/app_chips_filtro.dart';
 import 'package:trufapp/app/core/components/app_resumo_card.dart';
 import 'package:trufapp/app/core/components/apptext.dart';
 import 'package:trufapp/app/core/components/custom_text_field.dart';
-import 'package:trufapp/app/utils/moeda.dart';
-import 'package:trufapp/app/core/models/forma_pagamento.dart';
+import 'package:trufapp/app/core/components/seletor_forma_pagamento.dart';
 import 'package:trufapp/app/core/theme/app_colors.dart';
 import 'package:trufapp/app/core/theme/app_fonts_weight.dart';
 import 'package:trufapp/app/pages/nova_venda/nova_venda_controller.dart';
-import 'package:trufapp/app/pages/nova_venda/widgets/forma_pagamento_card.dart';
+import 'package:trufapp/app/utils/moeda.dart';
 
 /// Passo "Pagamento" da nova venda:
 ///
@@ -36,9 +34,13 @@ class PassoPagamento extends StatelessWidget {
           spacing: 12,
           children: [
             const _Titulo('Forma de pagamento'),
-            _GradeFormas(controller: controller),
-            if (controller.formaPagamento.value == FormaPagamento.cartao)
-              _EscolhaCartao(controller: controller),
+            SeletorFormaPagamento(
+              selecionada: controller.formaPagamento.value,
+              tipoCartao: controller.tipoCartao.value,
+              onSelecionarForma: controller.selecionarFormaPagamento,
+              onSelecionarTipoCartao: controller.selecionarTipoCartao,
+              pendentePermitido: controller.pendentePermitido,
+            ),
             _CampoDesconto(
               key: const ValueKey('desconto'),
               controller: controller,
@@ -106,98 +108,6 @@ class _Titulo extends StatelessWidget {
   }
 }
 
-/// As quatro formas em duas linhas de dois cartões.
-class _GradeFormas extends StatelessWidget {
-  final NovaVendaController controller;
-
-  const _GradeFormas({required this.controller});
-
-  @override
-  Widget build(BuildContext context) {
-    final selecionada = controller.formaPagamento.value;
-
-    Widget card(
-      FormaPagamento forma,
-      IconData icone,
-      String subtitulo, {
-      bool habilitado = true,
-    }) {
-      return Expanded(
-        child: FormaPagamentoCard(
-          icone: icone,
-          titulo: forma.titulo,
-          subtitulo: subtitulo,
-          selecionado: selecionada == forma,
-          habilitado: habilitado,
-          onTap: () => controller.selecionarFormaPagamento(forma),
-        ),
-      );
-    }
-
-    return Column(
-      spacing: 10,
-      children: [
-        Row(
-          spacing: 10,
-          children: [
-            card(FormaPagamento.pix, LucideIcons.qr_code, 'Recebe na hora'),
-            card(FormaPagamento.dinheiro, LucideIcons.banknote, 'Em espécie'),
-          ],
-        ),
-        Row(
-          spacing: 10,
-          children: [
-            card(
-              FormaPagamento.cartao,
-              LucideIcons.credit_card,
-              'Crédito ou débito',
-            ),
-            card(
-              FormaPagamento.pendente,
-              LucideIcons.clock,
-              controller.pendentePermitido
-                  ? 'Receber depois'
-                  : 'Escolha um cliente',
-              habilitado: controller.pendentePermitido,
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-/// Crédito ou débito, usando os mesmos chips das categorias.
-class _EscolhaCartao extends StatelessWidget {
-  final NovaVendaController controller;
-
-  const _EscolhaCartao({required this.controller});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      spacing: 12,
-      children: [
-        const AppText(
-          text: 'Tipo do cartão',
-          fontSize: 14,
-          fontWeight: AppFontsWeight.semiBold,
-          color: AppColors.darkMocha240,
-        ),
-        Expanded(
-          child: AppChipsFiltro<TipoCartao>(
-            itens: TipoCartao.values,
-            selecionado: controller.tipoCartao.value,
-            rotulo: (tipo) => tipo.titulo,
-            onSelecionar: controller.selecionarTipoCartao,
-            padding: EdgeInsets.zero,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 /// Linha "Desconto" com um campo pequeno para o valor em reais.
 class _CampoDesconto extends StatelessWidget {
   final NovaVendaController controller;
@@ -244,9 +154,8 @@ class _CampoDesconto extends StatelessWidget {
               fontSize: 15,
               fontWeight: AppFontsWeight.regular,
               borderRadius: BorderRadius.circular(10),
-              borderColor: destaque
-                  ? AppColors.darkMocha420
-                  : AppColors.darkMocha140,
+              borderColor:
+                  destaque ? AppColors.darkMocha420 : AppColors.darkMocha140,
               borderWidth: destaque ? 2 : 1,
               focusBorderColor: AppColors.darkMocha420,
               textColor: AppColors.darkMocha240,

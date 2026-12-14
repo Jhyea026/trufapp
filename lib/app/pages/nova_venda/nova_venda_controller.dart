@@ -7,6 +7,7 @@ import 'package:trufapp/app/core/models/forma_pagamento.dart';
 import 'package:trufapp/app/core/models/produto_venda.dart';
 import 'package:trufapp/app/core/models/venda_registrada.dart';
 import 'package:trufapp/app/pages/venda_finalizada/venda_finalizada.dart';
+import 'package:trufapp/app/services/eventos_venda.dart';
 import 'package:trufapp/app/services/nova_venda_service.dart';
 import 'package:trufapp/app/utils/moeda.dart';
 
@@ -109,8 +110,9 @@ class NovaVendaController extends GetxController {
 
       final venda = _montarVendaRegistrada(idVenda, saldoPontos: saldo);
 
-      // Troca a nova venda pela tela de venda finalizada. O "voltar"
-      // do celular passa a levar ao início, não à venda já salva.
+      EventosVenda.to.avisar(); // ← nova linha: avisa que as vendas mudaram
+
+      // Troca a nova venda pela tela de venda finalizada. ...
       Get.off(() => VendaFinalizadaPage(venda: venda));
     } on PostgrestException catch (e) {
       _mostrarErro(_mensagemDoBanco(e));
