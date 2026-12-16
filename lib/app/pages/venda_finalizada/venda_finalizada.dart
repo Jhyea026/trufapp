@@ -9,6 +9,7 @@ import 'package:trufapp/app/core/components/botao_secundario.dart';
 import 'package:trufapp/app/core/models/venda_registrada.dart';
 import 'package:trufapp/app/core/theme/app_colors.dart';
 import 'package:trufapp/app/core/theme/app_fonts_weight.dart';
+import 'package:trufapp/app/pages/cliente_detalhe/widgets/atalho_resgate_brinde.dart';
 import 'package:trufapp/app/pages/nova_venda/comprovante_whatsapp.dart';
 import 'package:trufapp/app/pages/nova_venda/nova_venda.dart';
 import 'package:trufapp/app/utils/data_hora.dart';
@@ -76,6 +77,15 @@ class VendaFinalizadaPage extends StatelessWidget {
                           ),
                     const SizedBox(height: 8),
                     AppResumoCard(secoes: _comprovante()),
+                    const SizedBox(height: 12),
+                    AtalhoResgateBrinde(
+                      idCliente: venda.idCliente,
+                      nomeCliente: venda.cliente,
+                      telefoneCliente: venda.telefoneCliente,
+                      saldo: venda.saldoPontos,
+                      meta: venda.metaPontos,
+                      idVenda: venda.id,
+                    ),
                   ],
                 ),
               ),

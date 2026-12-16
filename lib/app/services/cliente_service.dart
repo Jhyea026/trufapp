@@ -10,7 +10,7 @@ class ClienteRepository {
     : _db = db ?? Supabase.instance.client;
 
   static const _colunas =
-      'id, nome, apelido, telefone, endereco, observacao, saldo_pontos';
+      'id, nome, unidade, apelido, telefone, endereco, observacao, saldo_pontos';
 
   /// Cliente ativo que já usa esse telefone, ou nulo se não houver.
   /// [telefone] deve vir só com números.
@@ -29,6 +29,7 @@ class ClienteRepository {
   /// Campos opcionais vazios são gravados como nulos.
   Future<Cliente> criar({
     required String nome,
+    String? unidade,
     String? apelido,
     String? telefone,
     String? endereco,
@@ -43,6 +44,7 @@ class ClienteRepository {
         .from('cliente')
         .insert({
           'nome': nome.trim(),
+          'unidade': limpo(unidade),
           'apelido': limpo(apelido),
           'telefone': limpo(telefone),
           'endereco': limpo(endereco),

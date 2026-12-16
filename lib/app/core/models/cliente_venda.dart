@@ -7,6 +7,9 @@ import 'package:trufapp/app/core/models/cliente.dart';
 class ClienteVenda {
   final int id;
   final String nome;
+
+  /// Apartamento (ex.: "302"). Opcional.
+  final String? unidade;
   final String? telefone;
   final int saldoPontos;
 
@@ -14,6 +17,7 @@ class ClienteVenda {
     required this.id,
     required this.nome,
     required this.saldoPontos,
+    this.unidade,
     this.telefone,
   });
 
@@ -21,6 +25,7 @@ class ClienteVenda {
   factory ClienteVenda.fromCliente(Cliente cliente) => ClienteVenda(
     id: cliente.id,
     nome: cliente.nome,
+    unidade: cliente.unidade,
     telefone: cliente.telefone,
     saldoPontos: cliente.saldoPontos,
   );

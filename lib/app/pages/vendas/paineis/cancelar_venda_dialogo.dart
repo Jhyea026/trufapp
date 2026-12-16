@@ -5,11 +5,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:trufapp/app/core/components/app_chip.dart';
 import 'package:trufapp/app/core/components/apptext.dart';
 import 'package:trufapp/app/core/components/custom_text_field.dart';
+import 'package:trufapp/app/pages/vendas_detalhes/models/venda_detalhe.dart';
+import 'package:trufapp/app/services/conferir_senha_cancelar_venda.dart';
+import 'package:trufapp/app/services/settings/configuracao_cliente.dart';
 import 'package:trufapp/app/core/theme/app_colors.dart';
 import 'package:trufapp/app/core/theme/app_fonts_weight.dart';
 import 'package:trufapp/app/pages/vendas/models/venda_resumo.dart';
-import 'package:trufapp/app/pages/vendas_detalhes/models/venda_detalhe.dart';
-import 'package:trufapp/app/services/conferir_senha_cancelar_venda.dart';
 import 'package:trufapp/app/services/vendas_service.dart';
 import 'package:trufapp/app/utils/moeda.dart';
 
@@ -182,6 +183,7 @@ class _CancelarVendaDialogoState extends State<CancelarVendaDialogo> {
   @override
   Widget build(BuildContext context) {
     final podeConfirmar = _textoMotivo != null && _temSenha && !_salvando;
+    final ap = ConfiguracaoCliente.to.textoUnidade(_d.venda.clienteUnidade);
 
     return Dialog(
       backgroundColor: AppColors.lightMocha10,
@@ -201,7 +203,11 @@ class _CancelarVendaDialogoState extends State<CancelarVendaDialogo> {
               color: AppColors.darkMocha240,
             ),
             AppText(
-              text: '${_d.venda.titulo} · ${Moeda.formatar(_d.venda.total)}',
+              text: [
+                _d.venda.titulo,
+                if (ap != null) ap,
+                Moeda.formatar(_d.venda.total),
+              ].join(' · '),
               fontSize: 14,
               color: AppColors.darkMocha150,
             ),

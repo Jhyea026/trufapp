@@ -3,16 +3,18 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:get/get.dart';
 import 'package:trufapp/app/core/components/_dialogs/_defaults/cards/card_bottom_sheet.dart';
 import 'package:trufapp/app/core/components/_dialogs/_defaults/cards/card_modal.dart';
-import 'package:trufapp/app/core/components/_dialogs/bottomsheets/bts_novo_cliente.dart';
 import 'package:trufapp/app/core/components/app_campo_busca.dart';
 import 'package:trufapp/app/core/components/app_estado_lista.dart';
 import 'package:trufapp/app/core/components/apptext.dart';
-import 'package:trufapp/app/core/models/cliente.dart';
 import 'package:trufapp/app/core/theme/app_colors.dart';
 import 'package:trufapp/app/core/theme/app_fonts_weight.dart';
+
 import 'package:trufapp/app/pages/nova_venda/nova_venda_controller.dart';
 import 'package:trufapp/app/pages/nova_venda/widgets/cliente_venda_linha.dart';
 import 'package:trufapp/app/utils/telefone.dart';
+
+import '../../../core/components/_dialogs/bottomsheets/novo_cliente/bts_novo_cliente.dart';
+import '../../../core/models/cliente.dart';
 
 /// Passo "Cliente" da nova venda:
 ///
@@ -135,6 +137,7 @@ class PassoCliente extends StatelessWidget {
       linhas.add(
         ClienteVendaLinha(
           titulo: cliente.nome,
+          unidade: cliente.unidade,
           subtitulo: cliente.telefone == null
               ? 'Sem telefone'
               : Telefone.formatar(cliente.telefone),

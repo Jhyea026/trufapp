@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
+import 'package:trufapp/app/core/components/app_selo.dart';
 import 'package:trufapp/app/core/components/app_status_etiqueta.dart';
+import 'package:trufapp/app/core/components/selo_unidade.dart';
 import 'package:trufapp/app/core/components/apptext.dart';
 import 'package:trufapp/app/core/components/botao_primario.dart';
 import 'package:trufapp/app/core/theme/app_colors.dart';
@@ -10,6 +12,13 @@ import 'package:trufapp/app/pages/vendas/widget/etiqueta_local.dart';
 import 'package:trufapp/app/utils/data_hora.dart';
 import 'package:trufapp/app/utils/moeda.dart';
 
+/// Card de uma venda na lista:
+///
+///   [#37] João Henrique [302]        R$ 14,00
+///   17:31 · 2 itens [Estab.]       [✓ Pix]
+///   [ Marcar como pago ]          ← só pendente, se onMarcarPago existir
+///
+/// Cancelada: fica apagada, com o valor riscado.
 class VendaCard extends StatelessWidget {
   final VendaResumo venda;
 
@@ -53,14 +62,27 @@ class VendaCard extends StatelessWidget {
               Row(
                 spacing: 8,
                 children: [
-                  _SeloNumero(id: venda.id, apagado: cancelada),
+                  AppSelo(texto: '#${venda.id}', apagado: cancelada),
                   Expanded(
-                    child: AppText(
-                      text: venda.titulo,
-                      fontSize: 16,
-                      maxLines: 1,
-                      fontWeight: AppFontsWeight.semiBold,
-                      color: corTexto,
+                    child: Row(
+                      children: [
+                        Flexible(
+                          child: AppText(
+                            text: venda.titulo,
+                            fontSize: 16,
+                            maxLines: 1,
+                            fontWeight: AppFontsWeight.semiBold,
+                            color: corTexto,
+                          ),
+                        ),
+                        // Apartamento só com o número: o #37 já vem antes.
+                        SeloUnidade(
+                          unidade: venda.clienteUnidade,
+                          curto: true,
+                          apagado: cancelada,
+                          margem: const EdgeInsets.only(left: 6),
+                        ),
+                      ],
                     ),
                   ),
                   Text(
@@ -126,31 +148,6 @@ class VendaCard extends StatelessWidget {
       texto: venda.metodoTexto,
       tipo: StatusTipo.sucesso,
       icone: LucideIcons.check,
-    );
-  }
-}
-
-/// Selo com o número da venda: "#37".
-class _SeloNumero extends StatelessWidget {
-  final int id;
-  final bool apagado;
-
-  const _SeloNumero({required this.id, this.apagado = false});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: AppColors.lightMocha40,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: AppText(
-        text: '#$id',
-        fontSize: 12,
-        fontWeight: AppFontsWeight.semiBold,
-        color: apagado ? AppColors.darkMocha150 : AppColors.darkMocha420,
-      ),
     );
   }
 }

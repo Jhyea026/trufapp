@@ -23,6 +23,9 @@ class VendaRegistrada {
   /// Nome do cliente. Nulo = venda sem cliente.
   final String? cliente;
 
+  /// Apartamento do cliente (ex.: "302"). Opcional.
+  final String? unidadeCliente;
+
   /// Telefone do cliente (só números), para enviar o comprovante.
   final String? telefoneCliente;
 
@@ -50,14 +53,17 @@ class VendaRegistrada {
   /// (O valor oficial fica gravado no banco.)
   final double taxaValor;
   final double valorLiquido;
+  final int? idCliente;
 
   const VendaRegistrada({
     required this.id,
     required this.data,
     required this.cliente,
+    this.unidadeCliente,
     this.telefoneCliente,
     this.saldoPontos,
     this.metaPontos,
+    this.idCliente,
     required this.local,
     required this.formaPagamento,
     required this.pago,

@@ -2,12 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:trufapp/app/core/components/app_barra_progresso.dart';
 import 'package:trufapp/app/core/components/apptext.dart';
+import 'package:trufapp/app/core/components/selo_unidade.dart';
 import 'package:trufapp/app/core/theme/app_colors.dart';
 import 'package:trufapp/app/core/theme/app_fonts_weight.dart';
 
+/// Uma linha da lista de clientes da nova venda.
+///
+///   (JH)  [Ap 302] João Henrique              (✓)
+///         (99) 9 9999-9999
+///         ▓▓▓▓▓░  9/15 pontos  [Brinde]
+///
+/// Também é usada para "Venda sem cliente": sem [iniciais] mostra um
+/// ícone de pessoa, e sem [pontos] esconde a barra.
 class ClienteVendaLinha extends StatelessWidget {
   final String titulo;
   final String subtitulo;
+
+  /// Apartamento, mostrado num selo antes do título. Opcional.
+  final String? unidade;
 
   /// Iniciais no círculo. Nulo mostra o ícone de pessoa.
   final String? iniciais;
@@ -27,6 +39,7 @@ class ClienteVendaLinha extends StatelessWidget {
     required this.selecionado,
     required this.onTap,
     this.iniciais,
+    this.unidade,
     this.pontos,
     this.metaPontos,
     this.temBrinde = false,
@@ -53,12 +66,19 @@ class ClienteVendaLinha extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: 2,
                   children: [
-                    AppText(
-                      text: titulo,
-                      fontSize: 16,
-                      maxLines: 1,
-                      fontWeight: AppFontsWeight.semiBold,
-                      color: AppColors.darkMocha240,
+                    Row(
+                      children: [
+                        SeloUnidade(unidade: unidade),
+                        Flexible(
+                          child: AppText(
+                            text: titulo,
+                            fontSize: 16,
+                            maxLines: 1,
+                            fontWeight: AppFontsWeight.semiBold,
+                            color: AppColors.darkMocha240,
+                          ),
+                        ),
+                      ],
                     ),
                     AppText(
                       text: subtitulo,
@@ -112,16 +132,10 @@ class _Avatar extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: iniciais == null
-            ? AppColors.lightMocha40
-            : AppColors.darkMocha410,
+        color: iniciais == null ? AppColors.lightMocha40 : AppColors.darkMocha410,
       ),
       child: iniciais == null
-          ? const Icon(
-              LucideIcons.user,
-              size: 22,
-              color: AppColors.darkMocha420,
-            )
+          ? const Icon(LucideIcons.user, size: 22, color: AppColors.darkMocha420)
           : AppText(
               text: iniciais!,
               fontSize: 15,
@@ -151,11 +165,7 @@ class _Marcador extends StatelessWidget {
             : Border.all(color: AppColors.darkMocha450, width: 1.5),
       ),
       child: selecionado
-          ? const Icon(
-              LucideIcons.check,
-              size: 16,
-              color: AppColors.lightMocha10,
-            )
+          ? const Icon(LucideIcons.check, size: 16, color: AppColors.lightMocha10)
           : null,
     );
   }

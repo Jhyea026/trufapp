@@ -22,6 +22,9 @@ class VendaResumo {
 
   final LocalVenda local;
   final String? cliente;
+
+  /// Apartamento do cliente (ex.: "302").
+  final String? clienteUnidade;
   final String? clienteTelefone;
   final String? vendedor;
   final int qtdItens;
@@ -44,6 +47,7 @@ class VendaResumo {
     this.canceladaEm,
     this.valorLiquido,
     this.cliente,
+    this.clienteUnidade,
     this.clienteTelefone,
     this.vendedor,
     this.produtos = '',
@@ -66,6 +70,7 @@ class VendaResumo {
       local: m['local'] == 'rua' ? LocalVenda.mao : LocalVenda.estabelecimento,
       cliente: m['cliente'] as String?,
       clienteTelefone: m['cliente_telefone'] as String?,
+      clienteUnidade: m['cliente_unidade'] as String?,
       vendedor: m['vendedor'] as String?,
       qtdItens: (m['qtd_itens'] as num?)?.toInt() ?? 0,
       produtos: m['produtos'] as String? ?? '',
@@ -103,6 +108,8 @@ class VendaResumo {
       if ('$id' == numeros) return true;
       final tel = (clienteTelefone ?? '').replaceAll(RegExp(r'\D'), '');
       if (numeros.length >= 3 && tel.contains(numeros)) return true;
+      final ap = (clienteUnidade ?? '').replaceAll(RegExp(r'\D'), '');
+      if (ap.isNotEmpty && ap.startsWith(numeros)) return true;
     }
 
     return Texto.contem(cliente, b) ||

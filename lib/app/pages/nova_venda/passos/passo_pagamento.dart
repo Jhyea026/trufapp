@@ -5,6 +5,7 @@ import 'package:trufapp/app/core/components/app_resumo_card.dart';
 import 'package:trufapp/app/core/components/apptext.dart';
 import 'package:trufapp/app/core/components/custom_text_field.dart';
 import 'package:trufapp/app/core/components/seletor_forma_pagamento.dart';
+import 'package:trufapp/app/services/settings/configuracao_cliente.dart';
 import 'package:trufapp/app/core/theme/app_colors.dart';
 import 'package:trufapp/app/core/theme/app_fonts_weight.dart';
 import 'package:trufapp/app/pages/nova_venda/nova_venda_controller.dart';
@@ -60,7 +61,7 @@ class PassoPagamento extends StatelessWidget {
 
     return [
       [
-        ResumoLinha('Cliente', cliente?.nome ?? 'Sem cliente'),
+        ResumoLinha('Cliente', _nomeCliente(cliente?.nome, cliente?.unidade)),
         ResumoLinha('Saindo de', c.localEstoqueTexto),
       ],
       [
@@ -87,6 +88,13 @@ class PassoPagamento extends StatelessWidget {
       ],
     ];
   }
+}
+
+/// "João Henrique · Ap 302", "João Henrique" ou "Sem cliente".
+String _nomeCliente(String? nome, String? unidade) {
+  if (nome == null) return 'Sem cliente';
+  final ap = ConfiguracaoCliente.to.textoUnidade(unidade);
+  return ap == null ? nome : '$nome · $ap';
 }
 
 class _Titulo extends StatelessWidget {
@@ -154,8 +162,9 @@ class _CampoDesconto extends StatelessWidget {
               fontSize: 15,
               fontWeight: AppFontsWeight.regular,
               borderRadius: BorderRadius.circular(10),
-              borderColor:
-                  destaque ? AppColors.darkMocha420 : AppColors.darkMocha140,
+              borderColor: destaque
+                  ? AppColors.darkMocha420
+                  : AppColors.darkMocha140,
               borderWidth: destaque ? 2 : 1,
               focusBorderColor: AppColors.darkMocha420,
               textColor: AppColors.darkMocha240,

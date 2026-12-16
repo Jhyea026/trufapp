@@ -1,4 +1,5 @@
 import 'package:trufapp/app/core/models/venda_registrada.dart';
+import 'package:trufapp/app/services/settings/configuracao_cliente.dart';
 import 'package:trufapp/app/utils/data_hora.dart';
 import 'package:trufapp/app/utils/moeda.dart';
 
@@ -6,6 +7,7 @@ import 'package:trufapp/app/utils/moeda.dart';
 ///
 ///   *TrufApp · Comprovante*
 ///   Venda nº 31 · 13/12/2026 17:31
+///   Cliente: João Henrique · Ap 302      ← conforme a configuração
 ///
 ///   2x Trufa de Maracujá ... R$ 5,00
 ///   1x Empada de Frango ... R$ 5,00
@@ -29,6 +31,7 @@ class ComprovanteWhatsApp {
     final linhas = <String>[
       '*$nomeNegocio · Comprovante*',
       'Venda nº ${venda.id} · ${DataHora.formatar(venda.data)}',
+      if (_linhaCliente(venda) case final cliente?) cliente,
       '',
       for (final item in venda.itens)
         '${item.quantidade}x ${item.nome} ... ${f(item.total)}',
@@ -48,6 +51,21 @@ class ComprovanteWhatsApp {
       agradecimento,
     ];
     return linhas.join('\n');
+  }
+
+  /// "Cliente: João Henrique · Ap 302", conforme a configuração:
+  /// - comprovante_mostrar_cliente desligado → sem linha;
+  /// - comprovante_mostrar_unidade (e o apartamento) ligados → com o Ap.
+  /// Nulo também quando a venda é sem cliente.
+  static String? _linhaCliente(VendaRegistrada venda) {
+    final config = ConfiguracaoCliente.to;
+    final nome = venda.cliente;
+    if (nome == null || !config.comprovanteMostrarCliente.value) return null;
+
+    final ap = config.comprovanteMostrarUnidade.value
+        ? config.textoUnidade(venda.unidadeCliente)
+        : null;
+    return ap == null ? 'Cliente: $nome' : 'Cliente: $nome · $ap';
   }
 
   /// "Pontos: você tem 9 de 10 🎁", ou nulo se não houver o que mostrar

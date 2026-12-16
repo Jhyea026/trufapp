@@ -80,7 +80,7 @@ class NovaVendaRepository {
     if (busca.isEmpty) {
       linhas = await _db
           .from('cliente')
-          .select('id, nome, telefone, saldo_pontos')
+          .select('id, nome, unidade, telefone, saldo_pontos')
           .eq('ativo', true)
           .order('nome', ascending: true)
           .limit(50);
@@ -97,6 +97,7 @@ class NovaVendaRepository {
           (c) => ClienteVenda(
             id: (c['id'] as num).toInt(),
             nome: c['nome'],
+            unidade: c['unidade'],
             telefone: c['telefone'],
             saldoPontos: (c['saldo_pontos'] as num?)?.toInt() ?? 0,
           ),

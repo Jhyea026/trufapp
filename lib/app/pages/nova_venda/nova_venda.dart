@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:trufapp/app/core/models/cliente_venda.dart';
 import 'package:trufapp/app/core/theme/app_colors.dart';
 import 'package:trufapp/app/pages/nova_venda/nova_venda_controller.dart';
 import 'package:trufapp/app/pages/nova_venda/passos/passo_cliente.dart';
@@ -11,12 +12,19 @@ import 'package:trufapp/app/pages/nova_venda/widgets/nova_venda_rodape.dart';
 /// Página da nova venda. Ela só monta a estrutura:
 /// topo (cabeçalho), meio (passo atual) e rodapé (total + botão).
 class NovaVendaPage extends StatelessWidget {
-  const NovaVendaPage({super.key});
+  final ClienteVenda? clienteInicial;
+  const NovaVendaPage({super.key, this.clienteInicial});
 
   @override
   Widget build(BuildContext context) {
     // Cria o controller. O GetX o remove sozinho quando a página fecha.
     final controller = Get.put(NovaVendaController());
+
+    if (clienteInicial != null &&
+        controller.clienteSelecionado.value == null &&
+        !controller.vendaSemCliente.value) {
+      controller.selecionarCliente(clienteInicial!);
+    }
 
     return PopScope(
       // Faz o "voltar" do celular voltar um passo, em vez de fechar a venda.

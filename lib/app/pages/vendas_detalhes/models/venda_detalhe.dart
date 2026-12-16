@@ -120,6 +120,7 @@ class VendaDetalhe {
     id: venda.id,
     data: venda.criadoEm,
     cliente: venda.cliente,
+    unidadeCliente: venda.clienteUnidade,
     telefoneCliente: venda.clienteTelefone,
     saldoPontos: saldoPontos,
     metaPontos: metaPontos,
