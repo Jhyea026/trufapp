@@ -7,11 +7,12 @@ import 'package:trufapp/app/core/components/botao_primario.dart';
 import 'package:trufapp/app/core/components/botao_secundario.dart';
 import 'package:trufapp/app/core/components/seletor_forma_pagamento.dart';
 import 'package:trufapp/app/core/models/forma_pagamento.dart';
+import 'package:trufapp/app/pages/vendas_detalhes/models/venda_detalhe.dart';
+import 'package:trufapp/app/services/settings/configuracao_cliente.dart';
 import 'package:trufapp/app/core/theme/app_colors.dart';
 import 'package:trufapp/app/core/theme/app_fonts_weight.dart';
 import 'package:trufapp/app/pages/nova_venda/comprovante_whatsapp.dart';
 import 'package:trufapp/app/pages/vendas/models/venda_resumo.dart';
-import 'package:trufapp/app/pages/vendas_detalhes/models/venda_detalhe.dart';
 import 'package:trufapp/app/services/vendas_service.dart';
 import 'package:trufapp/app/utils/moeda.dart';
 import 'package:trufapp/app/utils/whatsapp.dart';
@@ -194,6 +195,7 @@ class _MarcarPagoPainelState extends State<MarcarPagoPainel> {
     final f = Moeda.formatar;
     final pct = _taxaPercentual.toStringAsFixed(2).replaceAll('.', ',');
     final pontos = _venda.cliente != null ? _venda.pontosPendentes : 0;
+    final ap = ConfiguracaoCliente.to.textoUnidade(_venda.clienteUnidade);
 
     return SafeArea(
       child: SingleChildScrollView(
@@ -223,7 +225,11 @@ class _MarcarPagoPainelState extends State<MarcarPagoPainel> {
                   color: AppColors.darkMocha240,
                 ),
                 AppText(
-                  text: 'Venda #${_venda.id} · ${_venda.titulo}',
+                  text: [
+                    'Venda #${_venda.id}',
+                    _venda.titulo,
+                    if (ap != null) ap,
+                  ].join(' · '),
                   fontSize: 14,
                   color: AppColors.darkMocha150,
                 ),

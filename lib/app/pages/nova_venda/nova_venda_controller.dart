@@ -158,6 +158,7 @@ class NovaVendaController extends GetxController {
     return VendaRegistrada(
       id: idVenda,
       data: DateTime.now(),
+      idCliente: clienteSelecionado.value?.id,
       cliente: clienteSelecionado.value?.nome,
       telefoneCliente: clienteSelecionado.value?.telefone,
       saldoPontos: saldoPontos,

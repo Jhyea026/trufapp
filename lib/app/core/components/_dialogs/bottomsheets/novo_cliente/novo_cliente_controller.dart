@@ -15,6 +15,7 @@ class NovoClienteController extends GetxController {
   final ClienteRepository _repository = ClienteRepository();
 
   final nomeController = TextEditingController();
+  final unidadeController = TextEditingController();
   final apelidoController = TextEditingController();
   final enderecoController = TextEditingController();
   final telefoneController = TextEditingController();
@@ -114,6 +115,7 @@ class NovoClienteController extends GetxController {
 
       return await _repository.criar(
         nome: nomeController.text,
+        unidade: unidadeController.text,
         apelido: apelidoController.text,
         telefone: telefone,
         endereco: enderecoController.text,
@@ -142,6 +144,7 @@ class NovoClienteController extends GetxController {
   void onClose() {
     _esperaTelefone?.cancel();
     nomeController.dispose();
+    unidadeController.dispose();
     apelidoController.dispose();
     enderecoController.dispose();
     telefoneController.dispose();

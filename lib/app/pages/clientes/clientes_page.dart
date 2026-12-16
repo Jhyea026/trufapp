@@ -1,183 +1,145 @@
-// ignore: file_names
 import 'package:flutter/material.dart';
-import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:get/get.dart';
 import 'package:trufapp/app/core/components/_dialogs/_defaults/cards/card_bottom_sheet.dart';
 import 'package:trufapp/app/core/components/_dialogs/_defaults/cards/card_modal.dart';
-import 'package:trufapp/app/core/components/_dialogs/bottomsheets/bts_informacoes_cliente.dart';
-import 'package:trufapp/app/core/components/_dialogs/bottomsheets/bts_novo_cliente.dart';
+import 'package:trufapp/app/core/components/_dialogs/bottomsheets/novo_cliente/bts_novo_cliente.dart';
 import 'package:trufapp/app/core/components/addButtom.dart';
-import 'package:trufapp/app/core/components/appCard.dart';
+import 'package:trufapp/app/core/components/app_campo_busca.dart';
+import 'package:trufapp/app/core/components/app_chips_filtro.dart';
+import 'package:trufapp/app/core/components/app_estado_lista.dart';
 import 'package:trufapp/app/core/components/apptext.dart';
-import 'package:trufapp/app/core/components/custom_button.dart';
-import 'package:trufapp/app/core/components/custom_text_field.dart';
 import 'package:trufapp/app/core/theme/app_colors.dart';
 import 'package:trufapp/app/core/theme/app_fonts_weight.dart';
+import 'package:trufapp/app/pages/cliente_detalhe/cliente_detalhe_page.dart';
+import 'package:trufapp/app/pages/clientes/clientes_controller.dart';
+import 'package:trufapp/app/pages/clientes/models/filtro_cliente.dart';
+import 'package:trufapp/app/pages/clientes/widgets/cliente_card.dart';
 
+/// Aba "Clientes" da home.
+///
+/// Fica dentro da HomePage (que já tem o topo e a barra de baixo), por
+/// isso não tem Scaffold nem AppBar próprios.
+///
+///   Clientes                              (+)
+///   🔍 Buscar nome, apartamento ou telefone
+///   (Todos) (A receber) (Brinde) (Sumidos)
+///   [card] [card] ...
+///
+/// O topo rola junto com a lista. O toque no card abre o detalhe.
 class ClientesPage extends StatelessWidget {
   const ClientesPage({super.key});
 
+  /// Espaço no fim da lista para ela não ficar atrás da barra de baixo.
+  static const _espacoBarra = 130.0;
+
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.only(
-        left: 12,
-        right: 12,
-        top: 12,
-        bottom: Get.width < 600 ? 80 : 12,
-      ),
-      child: Column(
+    // Aba fixa do app: o controller é criado uma vez e nunca apagado
+    // pelo GetX (senão o campo de busca ficaria com o controller de
+    // texto descartado).
+    final controller = Get.isRegistered<ClientesController>()
+        ? Get.find<ClientesController>()
+        : Get.put(ClientesController(), permanent: true);
+
+    return RefreshIndicator(
+      color: AppColors.darkMocha420,
+      onRefresh: controller.carregar,
+      child: ListView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, _espacoBarra),
         children: [
-          Column(
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  AppText(
-                    text: 'Clientes',
-                    color: AppColors.darkMocha240,
-                    fontSize: 28,
-                    fontWeight: AppFontsWeight.bold,
-                  ),
-                  Addbuttom(
-                    acao: () {
-                      if (Get.width > 600) {
-                        Get.dialog(CardModal(filho: BtsNovoCliente()));
-                      } else {
-                        Get.bottomSheet(
-                          CardBottomSheet(filho: BtsNovoCliente()),
-                          isScrollControlled: true,
-                        );
-                      }
-                    },
-                  ),
-                ],
+              const AppText(
+                text: 'Clientes',
+                fontSize: 28,
+                fontWeight: AppFontsWeight.bold,
+                color: AppColors.darkMocha240,
               ),
-              Row(
-                children: [
-                  Expanded(
-                    child: CustomTextField(
-                      hintText: 'Buscar',
-                      controller: TextEditingController(),
-                      borderColor: AppColors.darkMocha180,
-                      focusBorderColor: AppColors.darkMocha410,
-                      colorHint: AppColors.darkMocha150,
-                      cursorColor: AppColors.darkMocha410,
-                      textColor: AppColors.darkMocha420,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 8.0),
-                    child: CustomButton(
-                      acao: () {
-                        if (Get.width > 600) {
-                          //teste
-                          // Get.dialog(ModalPadrao(filho: AppText(text: "text")));
-                        } else {
-                          // Get.bottomSheet(
-                          //   BottomSheetPadrao(filho: AppText(text: "text")),
-                          // );
-                        }
-                      },
-                      largura: 32,
-                      filho: Icon(LucideIcons.funnel, size: 32),
-                      mostraBorda: false,
-                    ),
-                  ),
-                ],
-              ),
+              Addbuttom(acao: () => _novoCliente(controller)),
             ],
           ),
-          SizedBox(height: 12),
-          Expanded(
-            child: SingleChildScrollView(
-              child: Column(
-                children: [
-                  ...List.generate(
-                    10,
-                    (index) => Appcard(
-                      onTap: () {
-                        if (Get.width > 600) {
-                          Get.dialog(CardModal(filho: BtsNovoCliente()));
-                        } else {
-                          Get.bottomSheet(
-                            CardBottomSheet(filho: BtsInformacoesCliente()),
-                            isScrollControlled: true,
-                          );
-                        }
-                      },
-                      filho: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-
-                        children: [
-                          Column(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            spacing: 10,
-                            children: [
-                              AppText(
-                                text: 'Nome',
-                                color: AppColors.darkMocha240,
-                                fontSize: 18,
-                                fontWeight: AppFontsWeight.semiBold,
-                              ),
-                              AppText(
-                                text: 'Rua do Bobo, Nº 0',
-                                color: AppColors.darkMocha180,
-                                fontSize: 16,
-                                fontWeight: AppFontsWeight.semiBold,
-                              ),
-                              AppText(
-                                text: '(99) 9 9999-9999',
-                                color: AppColors.darkMocha180,
-                                fontSize: 16,
-                                fontWeight: AppFontsWeight.semiBold,
-                              ),
-                            ],
-                          ),
-                          Column(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            spacing: 33,
-                            children: [
-                              Row(
-                                children: [
-                                  Icon(LucideIcons.circle_star, size: 20),
-                                  SizedBox(width: 12),
-                                  AppText(
-                                    text: '2',
-                                    color: AppColors.darkMocha240,
-                                    fontSize: 18,
-                                    fontWeight: AppFontsWeight.semiBold,
-                                  ),
-                                ],
-                              ),
-                              Row(
-                                children: [
-                                  Icon(LucideIcons.gift, size: 20),
-                                  SizedBox(width: 12),
-                                  AppText(
-                                    text: '2',
-                                    color: AppColors.darkMocha240,
-                                    fontSize: 18,
-                                    fontWeight: AppFontsWeight.semiBold,
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    //teste
-                  ),
-                ],
-              ),
+          const SizedBox(height: 12),
+          AppCampoBusca(
+            hintText: 'Buscar nome, apartamento ou telefone',
+            controller: controller.buscaController,
+          ),
+          const SizedBox(height: 12),
+          // Chips de filtro.
+          Obx(
+            () => AppChipsFiltro<FiltroCliente>(
+              itens: FiltroCliente.values,
+              selecionado: controller.filtro.value,
+              rotulo: (f) => f.rotulo,
+              onSelecionar: controller.selecionarFiltro,
+              padding: EdgeInsets.zero,
             ),
           ),
+          const SizedBox(height: 14),
+          Obx(() {
+            if (controller.carregando.value && controller.clientes.isEmpty) {
+              return const SizedBox(
+                height: 200,
+                child: AppEstadoLista.carregando(),
+              );
+            }
+            if (controller.erro.value != null) {
+              return SizedBox(
+                height: 260,
+                child: AppEstadoLista.erro(
+                  mensagem: controller.erro.value!,
+                  onTentarDeNovo: controller.carregar,
+                ),
+              );
+            }
+
+            final lista = controller.clientesFiltrados;
+            if (lista.isEmpty) {
+              return Padding(
+                padding: const EdgeInsets.only(top: 40),
+                child: AppEstadoLista.vazio(mensagem: controller.mensagemVazia),
+              );
+            }
+
+            return Column(
+              spacing: 8,
+              children: [
+                for (final cliente in lista)
+                  ClienteCard(
+                    cliente: cliente,
+                    // No filtro Sumidos, mostra há quantos dias não compra.
+                    mostrarUltimaCompra:
+                        controller.filtro.value == FiltroCliente.sumidos,
+                    // Abre o detalhe; ao voltar, atualiza a lista (o
+                    // cliente pode ter comprado, pago ou trocado brinde).
+                    onTap: () async {
+                      await ClienteDetalhePage.abrir(cliente.id);
+                      controller.carregar();
+                    },
+                  ),
+              ],
+            );
+          }),
         ],
       ),
     );
+  }
+
+  /// Abre o cadastro (janela em tela larga, painel no celular) e, se um
+  /// cliente foi salvo, recarrega a lista.
+  Future<void> _novoCliente(ClientesController controller) async {
+    // Não abre "Informações do cliente" ao salvar: o detalhe do cliente
+    // (Passo 4) substitui aquele painel de exemplo.
+    const painel = BtsNovoCliente(abrirInformacoesAoSalvar: false);
+
+    final salvo = Get.width > 600
+        ? await Get.dialog(CardModal(filho: painel))
+        : await Get.bottomSheet(
+            CardBottomSheet(filho: painel),
+            isScrollControlled: true,
+          );
+
+    if (salvo != null) controller.carregar();
   }
 }

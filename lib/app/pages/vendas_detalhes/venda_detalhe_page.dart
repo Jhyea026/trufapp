@@ -7,6 +7,7 @@ import 'package:trufapp/app/core/components/app_status_etiqueta.dart';
 import 'package:trufapp/app/core/components/apptext.dart';
 import 'package:trufapp/app/core/components/botao_primario.dart';
 import 'package:trufapp/app/core/components/botao_secundario.dart';
+import 'package:trufapp/app/core/components/selo_unidade.dart';
 import 'package:trufapp/app/core/theme/app_colors.dart';
 import 'package:trufapp/app/core/theme/app_fonts_weight.dart';
 import 'package:trufapp/app/pages/vendas/models/venda_resumo.dart';
@@ -16,6 +17,21 @@ import 'package:trufapp/app/utils/data_hora.dart';
 import 'package:trufapp/app/utils/moeda.dart';
 import 'package:trufapp/app/utils/telefone.dart';
 
+/// Detalhe de uma venda, em tela cheia:
+///
+///   <  Venda nº 37                    [Pendente]
+///   ┌──────────────────────────────────────────┐
+///   │                R$ 14,00                   │
+///   │  🏪 Saiu do estoque Estabelecimento       │
+///   │            Vendido por teste              │
+///   └──────────────────────────────────────────┘
+///   DATAS     Comprou em / Pago em (ou Cancelada em + motivo)
+///   CLIENTE   nome, telefone e pontos
+///   ITENS     2x Trufa de Maracujá      R$ 10,00
+///   VALORES   total, pagamento, taxa, você recebeu, pontos
+///   [ Marcar como pago ]
+///   [ Reenviar comprovante ]
+///        Cancelar venda
 class VendaDetalhePage extends StatefulWidget {
   final int idVenda;
 
@@ -372,14 +388,22 @@ class _BlocoCliente extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 2,
               children: [
-                AppText(
-                  text: v.cliente ?? 'Venda sem cliente',
-                  fontSize: 15,
-                  maxLines: 1,
-                  fontWeight: AppFontsWeight.semiBold,
-                  color: v.cliente == null
-                      ? AppColors.darkMocha150
-                      : AppColors.darkMocha240,
+                Row(
+                  children: [
+                    if (v.cliente != null)
+                      SeloUnidade(unidade: v.clienteUnidade),
+                    Flexible(
+                      child: AppText(
+                        text: v.cliente ?? 'Venda sem cliente',
+                        fontSize: 15,
+                        maxLines: 1,
+                        fontWeight: AppFontsWeight.semiBold,
+                        color: v.cliente == null
+                            ? AppColors.darkMocha150
+                            : AppColors.darkMocha240,
+                      ),
+                    ),
+                  ],
                 ),
                 if (telefone != null && telefone.isNotEmpty)
                   AppText(

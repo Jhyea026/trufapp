@@ -4,12 +4,13 @@ import 'package:get/get.dart';
 import 'package:trufapp/app/core/components/_dialogs/_defaults/cards/card_bottom_sheet.dart';
 import 'package:trufapp/app/core/components/_dialogs/_defaults/cards/card_modal.dart';
 import 'package:trufapp/app/core/components/_dialogs/bottomsheets/bts_informacoes_cliente.dart';
+import 'package:trufapp/app/core/components/_dialogs/bottomsheets/novo_cliente/novo_cliente_controller.dart';
 import 'package:trufapp/app/core/components/apptext.dart';
+import 'package:trufapp/app/services/settings/configuracao_cliente.dart';
 import 'package:trufapp/app/core/components/custom_button.dart';
 import 'package:trufapp/app/core/components/custom_text_field.dart';
 import 'package:trufapp/app/core/theme/app_colors.dart';
 import 'package:trufapp/app/core/theme/app_fonts_weight.dart';
-import 'package:trufapp/app/pages/clientes/novo_cliente_controller.dart';
 import 'package:trufapp/app/utils/telefone.dart';
 
 /// Painel "Novo cliente".
@@ -113,6 +114,25 @@ class _BtsNovoClienteState extends State<BtsNovoCliente> {
                 textCapitalization: TextCapitalization.words,
               ),
               Obx(() => _Erro(controller.erroNome.value)),
+
+              // Apartamento: só com a configuração ligada; o nome do
+              // campo também vem da configuração.
+              Obx(() {
+                final config = ConfiguracaoCliente.to;
+                if (!config.unidadeAtiva.value) return const SizedBox.shrink();
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 8,
+                  children: [
+                    _Rotulo(config.unidadeNome.value, opcional: true),
+                    _Campo(
+                      hintText: '302',
+                      controller: controller.unidadeController,
+                      textCapitalization: TextCapitalization.characters,
+                    ),
+                  ],
+                );
+              }),
 
               const _Rotulo('Apelido', opcional: true),
               _Campo(
