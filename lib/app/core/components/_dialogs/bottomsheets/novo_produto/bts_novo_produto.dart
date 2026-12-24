@@ -1,14 +1,36 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:get/get.dart';
 import 'package:trufapp/app/core/components/_dialogs/bottomsheets/novo_produto/novo_produto_controller.dart';
+import 'package:trufapp/app/core/components/app_segmentos.dart';
 import 'package:trufapp/app/core/components/apptext.dart';
-import 'package:trufapp/app/core/components/custom_button.dart';
-import 'package:trufapp/app/core/components/custom_text_field.dart';
-import 'package:trufapp/app/core/components/dropdown_widget.dart';
+import 'package:trufapp/app/core/components/botao_primario.dart';
 import 'package:trufapp/app/core/components/image_picker_field.dart';
+import 'package:trufapp/app/core/models/produto_model.dart';
 import 'package:trufapp/app/core/theme/app_colors.dart';
 import 'package:trufapp/app/core/theme/app_fonts_weight.dart';
+import 'package:trufapp/app/utils/moeda.dart';
 
+/// Cadastro / edição de produto (tela 4 do modelo aprovado):
+///
+///   Editar produto                         ✕
+///   [foto]
+///   Nome          [ Trufa              ]
+///   Sabor         [ Maracujá           ]
+///   Categoria     [ Trufas           ⌄ ]  → lista abre logo abaixo
+///   Peso (g) [ 25 ]     Preço [ R$ 5,00 ]
+///   Origem   [ Fabricado | Comprado ]
+///   ┌ Custo (estrutura de custo)      — ┐
+///   ┌ Conta pontos                  (•) ┐
+///   │  Pontos por item           [ 1 ]  │
+///   │ Vale como brinde              (•) │
+///   │  Meta                      [ 10 ] │
+///   └ Ativo                         (•) ┘
+///   [            Salvar               ]
+///
+/// Categorias são criadas em Configurações → Categorias (tela futura).
+/// O estoque não muda aqui: aba Estoque → Movimentar.
 class BtsNovoProduto extends StatelessWidget {
   final bool? editaProduto;
   final int? idProdutoEdicao;
@@ -23,225 +45,196 @@ class BtsNovoProduto extends StatelessWidget {
   Widget build(BuildContext context) {
     return GetBuilder<NovoProdutoController>(
       init: NovoProdutoController(idProdutoEdicao: idProdutoEdicao),
-      builder: (controller) {
-        if (controller.carregandoProduto.value) {
+      builder: (c) {
+        if (c.carregandoProduto.value) {
           return const Padding(
             padding: EdgeInsets.all(40),
-            child: Center(child: CircularProgressIndicator()),
+            child: Center(
+              child: CircularProgressIndicator(color: AppColors.darkMocha420),
+            ),
           );
         }
 
         return Padding(
-          padding: const EdgeInsets.only(bottom: 40, left: 20, right: 20),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              AppText(
-                text: editaProduto == false ? 'Novo produto' : 'Editar produto',
-                color: AppColors.darkMocha240,
-                fontSize: 28,
-                fontWeight: AppFontsWeight.bold,
+              // CABEÇALHO
+              Row(
+                children: [
+                  Expanded(
+                    child: AppText(
+                      text: editaProduto == true ? 'Editar produto' : 'Novo produto',
+                      color: AppColors.darkMocha240,
+                      fontSize: 20,
+                      fontWeight: AppFontsWeight.bold,
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Get.back(),
+                    icon: const Icon(LucideIcons.x, color: AppColors.darkMocha240),
+                  ),
+                ],
               ),
+              const SizedBox(height: 8),
 
-              const SizedBox(height: 20),
-
-              // IMAGEM
+              // FOTO pequena com "Trocar foto" ao lado
               ImagePickerField(
-                imagemUrlAtual: controller.imagemUrlAtual,
+                compacto: true,
+                imagemUrlAtual: c.imagemUrlAtual,
                 onImagemSelecionada: (bytes, nomeArquivo) {
-                  controller.definirImagem(bytes, nomeArquivo);
+                  c.definirImagem(bytes, nomeArquivo);
                 },
               ),
+              const SizedBox(height: 16),
 
-              const SizedBox(height: 24),
+              // NOME E SABOR
+              const _Rotulo('Nome'),
+              _Campo(controller: c.nomeController, dica: 'Trufa, Empada...'),
+              const SizedBox(height: 12),
+              const _Rotulo('Sabor'),
+              _Campo(controller: c.saborController, dica: 'Maracujá, Frango...'),
+              const SizedBox(height: 12),
 
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 8,
+              // CATEGORIA (dropdown que abre embaixo)
+              const _Rotulo('Categoria'),
+              Obx(() {
+                // lê tudo que muda a lista, para o Obx redesenhar
+                c.carregandoCategorias.value;
+                c.categorias.length;
+                return _Categoria(controller: c, aberta: c.categoriaAberta.value);
+              }),
+              const SizedBox(height: 12),
+
+              // PESO E PREÇO
+              Row(
+                spacing: 12,
                 children: [
-                  AppText(
-                    text: 'Nome do produto',
-                    color: AppColors.darkMocha240,
-                    fontSize: 18,
-                    fontWeight: AppFontsWeight.semiBold,
-                    textAlign: TextAlign.start,
-                  ),
-
-                  CustomTextField(
-                    hintText: 'Trufa de chocolate...',
-                    controller: controller.nomeController,
-                    borderColor: AppColors.darkMocha240,
-                    colorHint: AppColors.darkMocha150,
-                    focusBorderColor: AppColors.darkMocha420,
-                    cursorColor: AppColors.darkMocha410,
-                    textColor: AppColors.darkMocha240,
-                  ),
-                  AppText(
-                    text: 'Sabor',
-                    color: AppColors.darkMocha240,
-                    fontSize: 18,
-                    fontWeight: AppFontsWeight.semiBold,
-                    textAlign: TextAlign.start,
-                  ),
-
-                  CustomTextField(
-                    hintText: 'Chocolate...',
-                    controller: controller.saborController,
-                    borderColor: AppColors.darkMocha240,
-                    colorHint: AppColors.darkMocha150,
-                    focusBorderColor: AppColors.darkMocha420,
-                    cursorColor: AppColors.darkMocha410,
-                    textColor: AppColors.darkMocha240,
-                  ),
-
-                  Obx(() {
-                    if (controller.carregandoCategorias.value) {
-                      return const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 8),
-                        child: SizedBox(
-                          height: 20,
-                          width: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const _Rotulo('Peso (g)'),
+                        _Campo(
+                          controller: c.pesoController,
+                          dica: '0',
+                          teclado: const TextInputType.numberWithOptions(decimal: true),
                         ),
-                      );
-                    }
-                    return DropdownWidget(
-                      titulo: 'Categoria',
-                      itens: controller.categorias
-                          .map(
-                            (categoria) => DropdownMenuEntry<String>(
-                              value: categoria.id.toString(),
-                              label: categoria.nome,
-                            ),
-                          )
-                          .toList(),
-                      valorInicial: controller.categoriaSelecionada?.toString(),
-                      onChanged: (valor) {
-                        controller.categoriaSelecionada = int.tryParse(
-                          valor ?? '',
-                        );
-                        controller.update();
-                      },
-                      onSelecionado: (_) {},
-                    );
-                  }),
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 8,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          AppText(
-                            text: 'Peso',
-                            color: AppColors.darkMocha240,
-                            fontSize: 18,
-                            fontWeight: AppFontsWeight.semiBold,
-                            textAlign: TextAlign.start,
-                          ),
-                          CustomTextField(
-                            width: 100,
-                            hintText: '0',
-                            controller: controller.pesoController,
-                            borderColor: AppColors.darkMocha240,
-                            colorHint: AppColors.darkMocha150,
-                            focusBorderColor: AppColors.darkMocha420,
-                            cursorColor: AppColors.darkMocha410,
-                            textColor: AppColors.darkMocha240,
-                          ),
-                        ],
-                      ),
-
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          AppText(
-                            text: 'Estoque',
-                            color: AppColors.darkMocha240,
-                            fontSize: 18,
-                            fontWeight: AppFontsWeight.semiBold,
-                            textAlign: TextAlign.start,
-                          ),
-                          CustomTextField(
-                            width: 100,
-                            hintText: '0',
-                            controller: controller.estoqueController,
-                            borderColor: AppColors.darkMocha240,
-                            colorHint: AppColors.darkMocha150,
-                            focusBorderColor: AppColors.darkMocha420,
-                            cursorColor: AppColors.darkMocha410,
-                            textColor: AppColors.darkMocha240,
-                          ),
-                        ],
-                      ),
-
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          AppText(
-                            text: 'Pontos retirada',
-                            color: AppColors.darkMocha240,
-                            fontSize: 18,
-                            fontWeight: AppFontsWeight.semiBold,
-                            textAlign: TextAlign.start,
-                          ),
-                          CustomTextField(
-                            width: 144,
-                            hintText: '0',
-                            controller: controller.pontosController,
-                            borderColor: AppColors.darkMocha240,
-                            colorHint: AppColors.darkMocha150,
-                            focusBorderColor: AppColors.darkMocha420,
-                            cursorColor: AppColors.darkMocha410,
-                            textColor: AppColors.darkMocha240,
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-
-                  AppText(
-                    text: 'Preço',
-                    color: AppColors.darkMocha240,
-                    fontSize: 18,
-                    fontWeight: AppFontsWeight.semiBold,
-                    textAlign: TextAlign.start,
-                  ),
-
-                  CustomTextField(
-                    prefixBuilder: (hasFocus) => AppText(
-                      text: 'R\$',
-                      color: hasFocus
-                          ? AppColors.darkMocha420
-                          : AppColors.darkMocha240,
-                      fontSize: 21,
-                      fontWeight: AppFontsWeight.semiBold,
+                      ],
                     ),
-                    hintText: '0,00',
-                    controller: controller.precoController,
-                    borderColor: AppColors.darkMocha240,
-                    colorHint: AppColors.darkMocha150,
-                    focusBorderColor: AppColors.darkMocha420,
-                    cursorColor: AppColors.darkMocha410,
-                    textColor: AppColors.darkMocha240,
                   ),
-
-                  const SizedBox(height: 24),
-
-                  Obx(
-                    () => CustomButton(
-                      texto: 'Salvar',
-                      altura: 47,
-                      carregando: controller.carregando.value,
-                      corFundo: AppColors.darkMocha420,
-                      corHover: AppColors.darkMocha430,
-                      corTexto: AppColors.lightMocha10,
-                      acao: controller.carregando.value
-                          ? null
-                          : () => controller
-                                .salvarComValidacao(), // 👈 sem argumento
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const _Rotulo('Preço'),
+                        _Campo(
+                          controller: c.precoController,
+                          dica: '0,00',
+                          prefixo: 'R\$ ',
+                          teclado: const TextInputType.numberWithOptions(decimal: true),
+                        ),
+                      ],
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(height: 16),
+
+              // ORIGEM
+              const _Rotulo('Origem'),
+              Obx(
+                () => AppSegmentos<OrigemProduto>(
+                  opcoes: const [
+                    Segmento(OrigemProduto.fabricado, 'Fabricado'),
+                    Segmento(OrigemProduto.comprado, 'Comprado'),
+                  ],
+                  atual: c.origem.value,
+                  onSelecionar: (o) => c.origem.value = o,
+                ),
+              ),
+              const SizedBox(height: 8),
+
+              // CUSTO (só leitura)
+              Obx(
+                () => _Quadro(
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: AppText(
+                            text: c.origem.value == OrigemProduto.comprado
+                                ? 'Custo médio das compras'
+                                : 'Custo (estrutura de custo)',
+                            fontSize: 13,
+                            color: AppColors.darkMocha150,
+                          ),
+                        ),
+                        AppText(
+                          text: c.custo == null ? '—' : Moeda.formatar(c.custo!),
+                          fontSize: 15,
+                          fontWeight: AppFontsWeight.semiBold,
+                          color: AppColors.darkMocha240,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              // PONTOS, BRINDE E ATIVO
+              Obx(
+                () => _Quadro(
+                  children: [
+                    _Chave(
+                      texto: 'Conta pontos',
+                      valor: c.contaPontos.value,
+                      onChanged: (v) => c.contaPontos.value = v,
+                    ),
+                    if (c.contaPontos.value)
+                      _SubCampo(
+                        titulo: 'Pontos por item',
+                        dica: 'Vazio = padrão (1)',
+                        placeholder: '1',
+                        controller: c.pontosGanhosController,
+                      ),
+                    _Chave(
+                      texto: 'Vale como brinde',
+                      valor: c.valeBrinde.value,
+                      onChanged: (v) => c.valeBrinde.value = v,
+                    ),
+                    if (c.valeBrinde.value)
+                      _SubCampo(
+                        titulo: 'Meta',
+                        dica: 'Pontos para trocar',
+                        placeholder: '10',
+                        controller: c.metaBrindeController,
+                      ),
+                    _Chave(
+                      texto: 'Ativo',
+                      valor: c.ativo.value,
+                      onChanged: (v) => c.ativo.value = v,
+                    ),
+                    if (!c.ativo.value)
+                      AppText(
+                        text: 'Inativo não aparece na Nova venda nem nos brindes',
+                        fontSize: 12,
+                        color: AppColors.darkMocha150,
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              Obx(
+                () => BotaoPrimario(
+                  texto: 'Salvar',
+                  expandir: true,
+                  carregando: c.carregando.value,
+                  onPressed: c.carregando.value ? null : c.salvarComValidacao,
+                ),
               ),
             ],
           ),
@@ -249,4 +242,310 @@ class BtsNovoProduto extends StatelessWidget {
       },
     );
   }
+}
+
+// ───────────────────────── peças da tela ─────────────────────────
+
+const _corBorda = AppColors.darkMocha450;
+const _raio = 10.0;
+
+class _Rotulo extends StatelessWidget {
+  final String texto;
+  const _Rotulo(this.texto);
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: AppText(text: texto, fontSize: 12, color: AppColors.darkMocha150),
+      );
+}
+
+/// Campo de texto do modelo: borda fina, cantos 10, sem rótulo interno.
+class _Campo extends StatelessWidget {
+  final TextEditingController controller;
+  final String dica;
+  final String? prefixo;
+  final TextInputType? teclado;
+
+  const _Campo({
+    required this.controller,
+    required this.dica,
+    this.prefixo,
+    this.teclado,
+  });
+
+  @override
+  Widget build(BuildContext context) => TextField(
+        controller: controller,
+        keyboardType: teclado,
+        textCapitalization:
+            teclado == null ? TextCapitalization.sentences : TextCapitalization.none,
+        cursorColor: AppColors.darkMocha410,
+        style: const TextStyle(fontSize: 15, color: AppColors.darkMocha240),
+        decoration: _decoracao(dica: dica, prefixo: prefixo),
+      );
+}
+
+InputDecoration _decoracao({required String dica, String? prefixo}) => InputDecoration(
+      hintText: dica,
+      hintStyle: const TextStyle(color: AppColors.darkMocha450),
+      prefixText: prefixo,
+      prefixStyle: const TextStyle(
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+        color: AppColors.darkMocha240,
+      ),
+      isDense: true,
+      filled: true,
+      fillColor: AppColors.lightMocha10,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(_raio),
+        borderSide: const BorderSide(color: _corBorda),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(_raio),
+        borderSide: const BorderSide(color: AppColors.darkMocha420, width: 1.5),
+      ),
+    );
+
+/// Campo de categoria: toca e a lista abre logo abaixo, com a escolhida
+/// marcada. Sem categorias, mostra o aviso para cadastrar em Configurações.
+class _Categoria extends StatelessWidget {
+  final NovoProdutoController controller;
+  final bool aberta;
+  const _Categoria({required this.controller, required this.aberta});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = controller;
+
+    if (c.carregandoCategorias.value) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 10),
+        child: SizedBox(
+          width: 18,
+          height: 18,
+          child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.darkMocha420),
+        ),
+      );
+    }
+
+    if (c.categorias.isEmpty) {
+      return _Quadro(children: [
+        AppText(
+          text: 'Cadastre uma categoria em Configurações → Categorias',
+          fontSize: 13,
+          color: AppColors.darkMocha150,
+        ),
+      ]);
+    }
+
+    final nome = c.nomeCategoria;
+
+    return Column(
+      spacing: 6,
+      children: [
+        Material(
+          color: AppColors.lightMocha10,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(_raio),
+            side: BorderSide(
+              color: aberta ? AppColors.darkMocha420 : _corBorda,
+              width: aberta ? 1.5 : 1,
+            ),
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(_raio),
+            onTap: () => c.categoriaAberta.toggle(),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: AppText(
+                      text: nome ?? 'Escolha a categoria',
+                      fontSize: 15,
+                      color: nome == null ? AppColors.darkMocha450 : AppColors.darkMocha240,
+                    ),
+                  ),
+                  Icon(
+                    aberta ? LucideIcons.chevron_up : LucideIcons.chevron_down,
+                    size: 18,
+                    color: AppColors.darkMocha240,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (aberta)
+          Container(
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: AppColors.lightMocha10,
+              borderRadius: BorderRadius.circular(_raio),
+              border: Border.all(color: AppColors.darkMocha420),
+            ),
+            child: Column(
+              children: [
+                for (var i = 0; i < c.categorias.length; i++)
+                  _OpcaoCategoria(
+                    nome: c.categorias[i].nome,
+                    escolhida: c.categorias[i].id == c.categoriaSelecionada,
+                    ultima: i == c.categorias.length - 1,
+                    onTap: () => c.escolherCategoria(c.categorias[i].id),
+                  ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _OpcaoCategoria extends StatelessWidget {
+  final String nome;
+  final bool escolhida;
+  final bool ultima;
+  final VoidCallback onTap;
+  const _OpcaoCategoria({
+    required this.nome,
+    required this.escolhida,
+    required this.ultima,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: escolhida ? AppColors.lightMocha30 : Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            decoration: BoxDecoration(
+              border: ultima
+                  ? null
+                  : const Border(bottom: BorderSide(color: AppColors.lightMocha40)),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: AppText(
+                    text: nome,
+                    fontSize: 15,
+                    fontWeight: escolhida ? AppFontsWeight.semiBold : AppFontsWeight.regular,
+                    color: AppColors.darkMocha240,
+                  ),
+                ),
+                if (escolhida)
+                  const Icon(LucideIcons.check, size: 18, color: AppColors.darkMocha420),
+              ],
+            ),
+          ),
+        ),
+      );
+}
+
+/// Fundo creme arredondado que agrupa linhas.
+class _Quadro extends StatelessWidget {
+  final List<Widget> children;
+  const _Quadro({required this.children});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: AppColors.lightMocha30,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 6,
+          children: children,
+        ),
+      );
+}
+
+class _Chave extends StatelessWidget {
+  final String texto;
+  final bool valor;
+  final ValueChanged<bool> onChanged;
+  const _Chave({required this.texto, required this.valor, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) => Row(
+        children: [
+          Expanded(
+            child: AppText(text: texto, fontSize: 15, color: AppColors.darkMocha240),
+          ),
+          Transform.scale(
+            scale: 0.85,
+            child: Switch(
+              value: valor,
+              onChanged: onChanged,
+              activeColor: AppColors.lightMocha10,
+              activeTrackColor: AppColors.darkMocha420,
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+          ),
+        ],
+      );
+}
+
+/// Linha recuada com um campo numérico pequeno (aparece ao ligar a chave).
+class _SubCampo extends StatelessWidget {
+  final String titulo;
+  final String dica;
+  final String placeholder;
+  final TextEditingController controller;
+  const _SubCampo({
+    required this.titulo,
+    required this.dica,
+    required this.placeholder,
+    required this.controller,
+  });
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.only(left: 10, bottom: 2),
+        decoration: const BoxDecoration(
+          border: Border(left: BorderSide(color: _corBorda, width: 2)),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AppText(text: titulo, fontSize: 14, color: AppColors.darkMocha240),
+                  AppText(text: dica, fontSize: 12, color: AppColors.darkMocha150),
+                ],
+              ),
+            ),
+            SizedBox(
+              width: 56,
+              child: TextField(
+                controller: controller,
+                textAlign: TextAlign.center,
+                keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(3),
+                ],
+                cursorColor: AppColors.darkMocha410,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.darkMocha240,
+                ),
+                decoration: _decoracao(dica: placeholder).copyWith(
+                  contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
 }

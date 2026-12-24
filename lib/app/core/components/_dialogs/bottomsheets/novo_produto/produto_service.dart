@@ -5,15 +5,23 @@ import 'package:trufapp/app/core/models/produto_model.dart';
 class ProdutoService {
   final SupabaseClient _client = Supabase.instance.client;
 
-  Future<List<Produto>> listarProdutos({String? termoBusca}) async {
+  /// Pasta (bucket) das fotos dos produtos no Supabase Storage.
+  static const _bucket = 'produtos';
+
+  /// Lista os produtos com o estoque. [incluirInativos]: a aba Produtos
+  /// mostra os inativos apagados; outras telas podem pedir só os ativos.
+  Future<List<Produto>> listarProdutos({
+    String? termoBusca,
+    bool incluirInativos = true,
+  }) async {
     try {
-      var query = _client
-          .from('produto')
-          .select('*, categoria(nome)')
-          .eq('ativo', true);
+      var query = _client.from('produto').select('*, categoria(nome)');
+
+      if (!incluirInativos) query = query.eq('ativo', true);
 
       if (termoBusca != null && termoBusca.trim().isNotEmpty) {
-        query = query.ilike('nome', '%${termoBusca.trim()}%');
+        final t = termoBusca.trim();
+        query = query.or('nome.ilike.%$t%,sabor.ilike.%$t%');
       }
 
       final response = await query.order('nome', ascending: true);
@@ -60,7 +68,7 @@ class ProdutoService {
       final caminho = '${DateTime.now().millisecondsSinceEpoch}.$extensao';
 
       await _client.storage
-          .from('produtos')
+          .from(_bucket)
           .uploadBinary(
             caminho,
             bytes,
@@ -70,10 +78,25 @@ class ProdutoService {
             ),
           );
 
-      final url = _client.storage.from('produtos').getPublicUrl(caminho);
+      final url = _client.storage.from(_bucket).getPublicUrl(caminho);
       return url;
     } catch (e) {
       throw Exception('Erro ao enviar imagem: $e');
+    }
+  }
+
+  /// Apaga do Storage a foto antiga, quando o produto ganha uma nova.
+  /// Se não conseguir (ex.: sem permissão), não atrapalha o salvamento.
+  Future<void> removerImagem(String? url) async {
+    if (url == null || url.isEmpty) return;
+    final marcador = '/object/public/$_bucket/';
+    final i = url.indexOf(marcador);
+    if (i < 0) return; // não é uma foto deste bucket
+    final caminho = Uri.decodeComponent(url.substring(i + marcador.length).split('?').first);
+    try {
+      await _client.storage.from(_bucket).remove([caminho]);
+    } catch (_) {
+      // A foto antiga fica no Storage; o produto já está salvo com a nova.
     }
   }
 
@@ -91,25 +114,36 @@ class ProdutoService {
     }
   }
 
+  /// Salva o produto. O CUSTO não é enviado: ele é calculado pelo banco
+  /// (custo médio das compras) ou pela futura estrutura de custo.
   Future<int> salvarProduto({
     int? id,
     required String nome,
     String? sabor,
     int? idCategoria,
     double? pesoG,
-    int? pontosResgate,
     required double preco,
     String? imagemUrl,
+    bool removerImagem = false,
+    required OrigemProduto origem,
+    required int? pontosGanhos,
+    required int? pontosResgate,
+    required bool ativo,
   }) async {
     final dados = {
       'nome': nome,
       'sabor': sabor,
       'id_categoria': idCategoria,
       'peso_g': pesoG,
-      'pontos_resgate': pontosResgate,
       'preco': preco,
-      'ativo': true,
-      if (imagemUrl != null) 'imagem_url': imagemUrl,
+      'origem': origem.valorBanco,
+      // null = padrão do negócio; 0 = não pontua (a chave vai sempre, para
+      // conseguir voltar ao padrão gravando null)
+      'pontos_ganhos': pontosGanhos,
+      'pontos_resgate': pontosResgate,
+      'ativo': ativo,
+      // removerImagem grava null (produto sem foto)
+      if (imagemUrl != null || removerImagem) 'imagem_url': imagemUrl,
     };
 
     if (id == null) {
