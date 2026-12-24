@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:trufapp/app/core/components/_dialogs/bottomsheets/novo_produto/produto_service.dart';
 import 'package:trufapp/app/core/models/produto_model.dart';
+import 'package:trufapp/app/core/components/_dialogs/bottomsheets/novo_produto/produto_service.dart';
+
+/// Aba da tela Produtos.
+enum AbaProdutos { produtos, estoque }
 
 class ProdutosController extends GetxController {
   final ProdutoService _produtoService = ProdutoService();
@@ -9,8 +12,19 @@ class ProdutosController extends GetxController {
   final RxList<Produto> produtos = <Produto>[].obs;
   final RxBool carregando = false.obs;
   final RxString termoBusca = ''.obs;
-  final buscaController =
-      TextEditingController(); // 👈 fixo, não recriar no build
+  final buscaController = TextEditingController();
+
+  /// Produtos | Estoque
+  final Rx<AbaProdutos> aba = AbaProdutos.produtos.obs;
+
+  /// Chip de categoria escolhido (nulo = Todos).
+  final RxnString categoria = RxnString();
+
+  /// Aba Estoque: mostrar só os produtos com estoque baixo.
+  final RxBool soEstoqueBaixo = false.obs;
+
+  /// Estoque baixo: até este número fica laranja; 0 fica vermelho.
+  static const estoqueBaixo = 3;
 
   @override
   void onInit() {
@@ -21,6 +35,7 @@ class ProdutosController extends GetxController {
   Future<void> carregarProdutos() async {
     try {
       carregando.value = true;
+      update();
       final lista = await _produtoService.listarProdutos(
         termoBusca: termoBusca.value,
       );
@@ -29,12 +44,70 @@ class ProdutosController extends GetxController {
       Get.snackbar('Erro', 'Não foi possível carregar os produtos: $e');
     } finally {
       carregando.value = false;
+      update();
     }
   }
 
   void buscar(String termo) {
     termoBusca.value = termo;
     carregarProdutos();
+  }
+
+  void trocarAba(AbaProdutos nova) {
+    aba.value = nova;
+    update();
+  }
+
+  void alternarEstoqueBaixo() {
+    soEstoqueBaixo.toggle();
+    update();
+  }
+
+  /// Quantos produtos ativos estão com estoque baixo no Estabelecimento.
+  int get qtdEstoqueBaixo => produtos
+      .where((p) => p.ativo && p.estoqueCasa <= estoqueBaixo)
+      .length;
+
+  void escolherCategoria(String? nome) {
+    categoria.value = nome;
+    update();
+  }
+
+  /// Categorias que aparecem nos chips (só as que têm produto).
+  List<String> get categorias {
+    final nomes = produtos
+        .map((p) => p.categoriaNome)
+        .whereType<String>()
+        .toSet()
+        .toList()
+      ..sort();
+    return nomes;
+  }
+
+  /// Lista com o filtro de categoria. Na aba Produtos os ativos vêm
+  /// primeiro e os inativos no fim; na aba Estoque só os ativos.
+  List<Produto> get produtosFiltrados {
+    final base = produtos.where(
+      (p) => categoria.value == null || p.categoriaNome == categoria.value,
+    );
+    if (aba.value == AbaProdutos.estoque) {
+      return base
+          .where((p) => p.ativo)
+          .where((p) => !soEstoqueBaixo.value || p.estoqueCasa <= estoqueBaixo)
+          .toList();
+    }
+    return [
+      ...base.where((p) => p.ativo),
+      ...base.where((p) => !p.ativo),
+    ];
+  }
+
+  /// Cor do número de estoque: vermelho (0), laranja (baixo) ou nula
+  /// (usa a cor normal do card).
+  static Color? corEstoque(int quantidade) {
+    if (quantidade <= 0) return Colors.red.shade700;
+    if (quantidade <= estoqueBaixo) return Colors.orange.shade800;
+    return null;
   }
 
   @override

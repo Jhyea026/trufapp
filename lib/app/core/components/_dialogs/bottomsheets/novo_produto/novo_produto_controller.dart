@@ -4,16 +4,19 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import 'package:trufapp/app/core/models/categoria_model.dart';
+import 'package:trufapp/app/core/models/produto_model.dart';
 import 'package:trufapp/app/pages/produtos/produtos_controller.dart';
 import 'package:trufapp/app/services/categoria_service.dart';
-import 'package:trufapp/app/services/estoque_service.dart';
-
 import 'produto_service.dart';
 
+/// Cadastro e edição de produto.
+///
+/// O ESTOQUE não é mais alterado aqui: ele muda só pela aba Estoque
+/// (Compra/Produção e Perda), pelas funções do banco.
+/// O CUSTO é só leitura (calculado pelo banco ou pela estrutura de custo).
 class NovoProdutoController extends GetxController {
   final ProdutoService _produtoService = ProdutoService();
   final CategoriaService _categoriaService = CategoriaService();
-  final EstoqueService _estoqueService = EstoqueService();
 
   final Rxn<Uint8List> imagemProduto = Rxn<Uint8List>();
 
@@ -21,6 +24,9 @@ class NovoProdutoController extends GetxController {
 
   // Imagem que já estava salva no produto
   String? imagemUrlAtual;
+
+  /// O usuário tocou no X e não escolheu outra: salvar sem foto.
+  bool fotoRemovida = false;
 
   final RxBool carregando = false.obs;
   final RxBool carregandoProduto = false.obs;
@@ -31,13 +37,40 @@ class NovoProdutoController extends GetxController {
   final nomeController = TextEditingController();
   final saborController = TextEditingController();
   final pesoController = TextEditingController();
-  final estoqueController = TextEditingController();
-  final pontosController = TextEditingController();
   final precoController = TextEditingController();
+
+  /// Pontos por item (vazio = padrão do negócio). Só com "Conta pontos".
+  final pontosGanhosController = TextEditingController();
+
+  /// Meta do brinde em pontos. Só com "Vale como brinde".
+  final metaBrindeController = TextEditingController();
 
   int? categoriaSelecionada;
 
-  int _estoqueAtualCasa = 0;
+  /// Lista de categorias aberta embaixo do campo (dropdown do modelo).
+  final RxBool categoriaAberta = false.obs;
+
+  void escolherCategoria(int id) {
+    categoriaSelecionada = id;
+    categoriaAberta.value = false;
+    update();
+  }
+
+  /// Nome da categoria escolhida (para mostrar no campo).
+  String? get nomeCategoria {
+    for (final c in categorias) {
+      if (c.id == categoriaSelecionada) return c.nome;
+    }
+    return null;
+  }
+
+  final Rx<OrigemProduto> origem = OrigemProduto.fabricado.obs;
+  final RxBool contaPontos = true.obs;
+  final RxBool valeBrinde = false.obs;
+  final RxBool ativo = true.obs;
+
+  /// Custo atual (só leitura).
+  double? custo;
 
   final int? idProdutoEdicao;
 
@@ -46,15 +79,11 @@ class NovoProdutoController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-
     _inicializar();
   }
 
   Future<void> _inicializar() async {
-    // Carrega categorias primeiro
     await _carregarCategorias();
-
-    // Se tiver ID, estamos editando
     if (idProdutoEdicao != null) {
       await carregarProdutoParaEdicao();
     }
@@ -63,9 +92,7 @@ class NovoProdutoController extends GetxController {
   Future<void> _carregarCategorias() async {
     try {
       carregandoCategorias.value = true;
-
       final lista = await _categoriaService.listarCategorias();
-
       categorias.assignAll(lista);
     } catch (e) {
       Get.snackbar('Erro', 'Não foi possível carregar as categorias: $e');
@@ -80,34 +107,28 @@ class NovoProdutoController extends GetxController {
     try {
       carregandoProduto.value = true;
 
-      final produto = await _produtoService.buscarProdutoPorId(
-        idProdutoEdicao!,
-      );
+      final produto = await _produtoService.buscarProdutoPorId(idProdutoEdicao!);
 
       nomeController.text = produto.nome;
-
       saborController.text = produto.sabor ?? '';
-
-      pesoController.text = produto.pesoG != null
-          ? produto.pesoG!.toString()
-          : '';
-
-      pontosController.text = produto.pontosResgate != null
-          ? produto.pontosResgate!.toString()
-          : '';
-
-      precoController.text = produto.preco
-          .toStringAsFixed(2)
-          .replaceAll('.', ',');
-
+      pesoController.text = produto.pesoG != null ? _numero(produto.pesoG!) : '';
+      precoController.text =
+          produto.preco.toStringAsFixed(2).replaceAll('.', ',');
       categoriaSelecionada = produto.idCategoria;
-
       imagemUrlAtual = produto.imagemUrl;
 
-      _estoqueAtualCasa = await _estoqueService.buscarQuantidadeCasa(
-        idProdutoEdicao!,
-      );
-      estoqueController.text = _estoqueAtualCasa.toString();
+      origem.value = produto.origem;
+      custo = produto.custo;
+      ativo.value = produto.ativo;
+
+      // pontos_ganhos: 0 = não pontua; nulo = padrão; n = próprio
+      contaPontos.value = produto.pontosGanhos != 0;
+      pontosGanhosController.text =
+          (produto.pontosGanhos ?? 0) > 0 ? '${produto.pontosGanhos}' : '';
+
+      valeBrinde.value = produto.pontosResgate != null;
+      metaBrindeController.text =
+          produto.pontosResgate != null ? '${produto.pontosResgate}' : '';
 
       update();
     } catch (e) {
@@ -122,10 +143,14 @@ class NovoProdutoController extends GetxController {
     }
   }
 
+  static String _numero(double v) =>
+      v == v.roundToDouble() ? v.toInt().toString() : v.toString().replaceAll('.', ',');
+
   void definirImagem(Uint8List? bytes, String? nomeArquivo) {
     imagemProduto.value = bytes;
     _nomeArquivoImagem = nomeArquivo;
-
+    // bytes nulo = tocou no X; com foto nova, não é remoção
+    fotoRemovida = bytes == null;
     update();
   }
 
@@ -135,17 +160,21 @@ class NovoProdutoController extends GetxController {
     if (nomeController.text.trim().isEmpty) {
       erros.add('Informe o nome do produto');
     }
-
     if (categoriaSelecionada == null) {
       erros.add('Selecione uma categoria');
     }
-
     final preco = double.tryParse(precoController.text.replaceAll(',', '.'));
-
     if (preco == null || preco <= 0) {
       erros.add('Informe um preço válido');
     }
-
+    if (contaPontos.value && pontosGanhosController.text.trim().isNotEmpty) {
+      final p = int.tryParse(pontosGanhosController.text.trim());
+      if (p == null || p <= 0) erros.add('Pontos por item: use um número maior que zero');
+    }
+    if (valeBrinde.value) {
+      final m = int.tryParse(metaBrindeController.text.trim());
+      if (m == null || m <= 0) erros.add('Informe a meta do brinde em pontos');
+    }
     return erros;
   }
 
@@ -161,7 +190,6 @@ class NovoProdutoController extends GetxController {
         colorText: Colors.red.shade900,
         duration: const Duration(seconds: 4),
       );
-
       return;
     }
 
@@ -173,18 +201,27 @@ class NovoProdutoController extends GetxController {
       carregando.value = true;
 
       String? urlImagem;
+      final trocouFoto = imagemProduto.value != null;
 
-      if (imagemProduto.value != null) {
+      if (trocouFoto) {
         urlImagem = await _produtoService.uploadImagem(
           imagemProduto.value!,
           nomeArquivo: _nomeArquivoImagem ?? 'produto.jpg',
         );
+      } else if (fotoRemovida) {
+        // tocou no X: o produto fica sem foto
+        urlImagem = null;
       } else {
         // mantém a imagem já existente se o usuário não trocou nenhuma nova
         urlImagem = imagemUrlAtual;
       }
 
-      final idProdutoSalvo = await _produtoService.salvarProduto(
+      // Pontos: "Conta pontos" desligado = 0; ligado e vazio = padrão (null)
+      final int? pontosGanhos = !contaPontos.value
+          ? 0
+          : int.tryParse(pontosGanhosController.text.trim());
+
+      await _produtoService.salvarProduto(
         id: idProdutoEdicao,
         nome: nomeController.text.trim(),
         sabor: saborController.text.trim().isEmpty
@@ -192,33 +229,23 @@ class NovoProdutoController extends GetxController {
             : saborController.text.trim(),
         idCategoria: categoriaSelecionada,
         pesoG: double.tryParse(pesoController.text.replaceAll(',', '.')),
-        pontosResgate: int.tryParse(pontosController.text),
         preco: double.tryParse(precoController.text.replaceAll(',', '.')) ?? 0,
         imagemUrl: urlImagem,
+        removerImagem: fotoRemovida && !trocouFoto,
+        origem: origem.value,
+        pontosGanhos: pontosGanhos,
+        pontosResgate:
+            valeBrinde.value ? int.tryParse(metaBrindeController.text.trim()) : null,
+        ativo: ativo.value,
       );
 
-      // Registra o movimento de estoque (ambiente Casa).
-      final quantidadeInformada = int.tryParse(estoqueController.text) ?? 0;
-
-      if (idProdutoEdicao == null) {
-        if (quantidadeInformada > 0) {
-          await _estoqueService.registrarMovimento(
-            idProduto: idProdutoSalvo,
-            delta: quantidadeInformada,
-            tipo: 'entrada_compra',
-            observacao: 'Estoque inicial do cadastro',
-          );
-        }
-      } else {
-        final delta = quantidadeInformada - _estoqueAtualCasa;
-        if (delta != 0) {
-          await _estoqueService.registrarMovimento(
-            idProduto: idProdutoSalvo,
-            delta: delta,
-            tipo: 'ajuste',
-            observacao: 'Ajuste via edição de produto',
-          );
-        }
+      // Foto trocada: apaga a antiga do Storage para não acumular imagens.
+      // Só depois de salvar, para nunca deixar o produto sem foto.
+      // Foto removida (X): apaga também do Storage.
+      if ((trocouFoto || fotoRemovida) &&
+          imagemUrlAtual != null &&
+          imagemUrlAtual != urlImagem) {
+        await _produtoService.removerImagem(imagemUrlAtual);
       }
 
       Get.back();
@@ -245,10 +272,9 @@ class NovoProdutoController extends GetxController {
     nomeController.dispose();
     saborController.dispose();
     pesoController.dispose();
-    estoqueController.dispose();
-    pontosController.dispose();
     precoController.dispose();
-
+    pontosGanhosController.dispose();
+    metaBrindeController.dispose();
     super.onClose();
   }
 }
