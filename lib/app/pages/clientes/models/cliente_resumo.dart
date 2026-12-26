@@ -15,6 +15,9 @@ class ClienteResumo {
 
   /// Só números, ex.: "11987654321". Para exibir, use Telefone.formatar.
   final String? telefone;
+
+  /// País do telefone (ex.: "55").
+  final String ddi;
   final String? endereco;
   final String? observacao;
   final int saldoPontos;
@@ -43,6 +46,7 @@ class ClienteResumo {
     this.unidade,
     this.apelido,
     this.telefone,
+    this.ddi = '55',
     this.endereco,
     this.observacao,
     this.saldoPontos = 0,
@@ -69,6 +73,7 @@ class ClienteResumo {
       unidade: m['unidade'] as String?,
       apelido: m['apelido'] as String?,
       telefone: m['telefone'] as String?,
+      ddi: m['ddi'] as String? ?? '55',
       endereco: m['endereco'] as String?,
       observacao: m['observacao'] as String?,
       saldoPontos: i('saldo_pontos'),

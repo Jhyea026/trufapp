@@ -82,6 +82,7 @@ class VendaFinalizadaPage extends StatelessWidget {
                       idCliente: venda.idCliente,
                       nomeCliente: venda.cliente,
                       telefoneCliente: venda.telefoneCliente,
+                      ddiCliente: venda.ddiCliente,
                       saldo: venda.saldoPontos,
                       meta: venda.metaPontos,
                       idVenda: venda.id,
@@ -206,6 +207,7 @@ class _Acoes extends StatelessWidget {
   Future<void> _enviarComprovante() async {
     final abriu = await WhatsApp.abrir(
       telefone: venda.telefoneCliente,
+      ddi: venda.ddiCliente,
       texto: ComprovanteWhatsApp.texto(venda),
     );
     if (!abriu) {

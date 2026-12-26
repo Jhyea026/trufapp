@@ -1,0 +1,137 @@
+import 'dart:async';
+import 'package:get/get.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:trufapp/app/core/models/perfil_usuario.dart';
+import 'package:trufapp/app/core/routes/pages_routes.dart';
+import 'package:trufapp/app/pages/autoriza_page/autoriza_page.dart';
+import 'package:trufapp/app/services/auth/auth_services.dart';
+
+/// Sessão do app: quem está logado (usuário do login + perfil do banco).
+///
+///   AuthController.to.perfil.value?.iniciais   // "JH"
+///   AuthController.to.ehAdmin                   // true
+///   await AuthController.to.carregarPerfil();   // relê do banco
+///
+/// Também decide para onde a pessoa vai depois do login:
+/// - aprovada → Home;
+/// - aguardando aprovação → tela "Conta em análise";
+/// - bloqueada ou recusada → sai da conta, volta ao login com o aviso.
+class AuthController extends GetxController {
+  final AuthService _authService = AuthService();
+  final SupabaseClient _db = Supabase.instance.client;
+
+  static AuthController get to => Get.find<AuthController>();
+
+  final Rxn<User> user = Rxn<User>();
+  final Rxn<PerfilUsuario> perfil = Rxn<PerfilUsuario>();
+
+  StreamSubscription<AuthState>? _authSubscription;
+
+  bool get isAuthenticated => user.value != null;
+  bool get ehAdmin => perfil.value?.isAdmin ?? false;
+
+  @override
+  void onInit() {
+    super.onInit();
+
+    user.value = _authService.currentUser;
+
+    // Só acompanha quem está logado. NÃO navega aqui: antes, qualquer
+    // evento (renovar o token a cada hora, trocar senha ou e-mail) jogava
+    // a pessoa de volta para a Home.
+    _authSubscription = _authService.authStateChanges.listen((data) {
+      user.value = data.session?.user;
+      if (data.event == AuthChangeEvent.signedOut) perfil.value = null;
+    });
+
+    // App aberto já logado (ex.: recarregou a página): confere se a conta
+    // continua liberada.
+    if (user.value != null) _conferirAcesso();
+  }
+
+  /// Relê o perfil do usuário logado. Se a conta foi bloqueada ou recusada
+  /// enquanto a pessoa usava o app, tira ela do app.
+  Future<void> carregarPerfil() async {
+    final p = await _lerPerfil();
+    if (p == null) return;
+    final motivo = p.motivoSemAcesso;
+    if (motivo != null) await _sairComAviso(motivo);
+  }
+
+  /// Chamado pelo login, logo depois de entrar.
+  Future<void> entrarNoApp() async {
+    final p = await _lerPerfil();
+    if (p == null) {
+      // Não conseguiu ler o perfil (ex.: sem conexão): segue para a Home;
+      // o banco continua barrando quem não pode.
+      Get.offAllNamed(Routes.dashboard);
+      return;
+    }
+    if (p.motivoSemAcesso != null) {
+      await _sairComAviso(p.motivoSemAcesso!);
+      return;
+    }
+    if (!p.aprovado) {
+      await _authService.logout();
+      perfil.value = null;
+      Get.offAll(() => const AutorizaPage());
+      return;
+    }
+    Get.offAllNamed(Routes.dashboard);
+  }
+
+  Future<void> _conferirAcesso() async {
+    final p = await _lerPerfil();
+    if (p == null) return;
+    if (p.motivoSemAcesso != null) {
+      await _sairComAviso(p.motivoSemAcesso!);
+    } else if (!p.aprovado) {
+      await _authService.logout();
+      perfil.value = null;
+      Get.offAll(() => const AutorizaPage());
+    }
+  }
+
+  Future<PerfilUsuario?> _lerPerfil() async {
+    final id = _db.auth.currentUser?.id;
+    if (id == null) {
+      perfil.value = null;
+      return null;
+    }
+    try {
+      final linha = await _db
+          .from('perfil')
+          .select(
+            'id, nome, email, telefone, ddi, foto_url, is_admin, aprovado, '
+            'pode_vender_rua, bloqueado_em, recusado_em',
+          )
+          .eq('id', id)
+          .maybeSingle();
+      if (linha == null) return null;
+      final p = PerfilUsuario.fromMap(linha);
+      perfil.value = p;
+      return p;
+    } catch (_) {
+      return null; // sem conexão: mantém o que já tinha
+    }
+  }
+
+  Future<void> _sairComAviso(String motivo) async {
+    await _authService.logout();
+    perfil.value = null;
+    Get.offAllNamed(Routes.login);
+    Get.snackbar('Sem acesso', motivo, duration: const Duration(seconds: 6));
+  }
+
+  Future<void> logout() async {
+    await _authService.logout();
+    perfil.value = null;
+    Get.offAllNamed(Routes.initial);
+  }
+
+  @override
+  void onClose() {
+    _authSubscription?.cancel();
+    super.onClose();
+  }
+}

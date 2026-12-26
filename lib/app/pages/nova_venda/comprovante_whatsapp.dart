@@ -71,6 +71,11 @@ class ComprovanteWhatsApp {
   /// "Pontos: você tem 9 de 10 🎁", ou nulo se não houver o que mostrar
   /// (venda sem cliente, ou sem brinde cadastrado).
   static String? _linhaPontos(VendaRegistrada venda) {
+    final config = ConfiguracaoCliente.to;
+    if (!config.fidelidadeAtiva.value ||
+        !config.comprovanteMostrarPontos.value) {
+      return null;
+    }
     final saldo = venda.saldoPontos;
     final meta = venda.metaPontos;
     if (saldo == null || meta == null) return null;

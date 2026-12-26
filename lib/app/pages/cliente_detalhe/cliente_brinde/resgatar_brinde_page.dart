@@ -36,6 +36,9 @@ class ResgatarBrindePage extends StatefulWidget {
   final int idCliente;
   final String nomeCliente;
   final String? telefoneCliente;
+
+  /// País do telefone do cliente (ex.: "55").
+  final String? ddiCliente;
   final int saldo;
   final int? idVenda;
 
@@ -45,6 +48,7 @@ class ResgatarBrindePage extends StatefulWidget {
     required this.nomeCliente,
     required this.saldo,
     this.telefoneCliente,
+    this.ddiCliente,
     this.idVenda,
   });
 
@@ -54,6 +58,7 @@ class ResgatarBrindePage extends StatefulWidget {
     required String nomeCliente,
     required int saldo,
     String? telefoneCliente,
+    String? ddiCliente,
     int? idVenda,
   }) async {
     final r = await Get.to<bool>(
@@ -62,6 +67,7 @@ class ResgatarBrindePage extends StatefulWidget {
         nomeCliente: nomeCliente,
         saldo: saldo,
         telefoneCliente: telefoneCliente,
+        ddiCliente: ddiCliente,
         idVenda: idVenda,
       ),
     );
@@ -239,6 +245,7 @@ class _ResgatarBrindePageState extends State<ResgatarBrindePage> {
                   Get.back();
                   WhatsApp.abrir(
                     telefone: telefone,
+                    ddi: widget.ddiCliente,
                     texto: MensagensCliente.brinde(
                       nomeCliente: widget.nomeCliente,
                       itens: itens,

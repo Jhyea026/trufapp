@@ -161,6 +161,7 @@ class NovaVendaController extends GetxController {
       idCliente: clienteSelecionado.value?.id,
       cliente: clienteSelecionado.value?.nome,
       telefoneCliente: clienteSelecionado.value?.telefone,
+      ddiCliente: clienteSelecionado.value?.ddi,
       saldoPontos: saldoPontos,
       metaPontos: saldoPontos == null ? null : metaPontos.value,
       local: localEstoqueTexto,

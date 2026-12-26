@@ -37,7 +37,7 @@ class ClienteCard extends StatelessWidget {
     final dias = c.diasSemComprar;
     final linhaSecundaria = mostrarUltimaCompra && dias != null
         ? 'Última compra há $dias ${dias == 1 ? 'dia' : 'dias'}'
-        : Telefone.formatar(c.telefone);
+        : Telefone.exibir(c.ddi, c.telefone);
 
     return Material(
       color: AppColors.lightMocha30,

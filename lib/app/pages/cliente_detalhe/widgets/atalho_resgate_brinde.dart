@@ -24,6 +24,9 @@ class AtalhoResgateBrinde extends StatefulWidget {
   final String? nomeCliente;
   final String? telefoneCliente;
 
+  /// País do telefone do cliente (ex.: "55").
+  final String? ddiCliente;
+
   /// Nulos = fidelidade desligada ou venda sem cliente (o atalho some).
   final int? saldo;
   final int? meta;
@@ -37,6 +40,7 @@ class AtalhoResgateBrinde extends StatefulWidget {
     required this.meta,
     required this.idVenda,
     this.telefoneCliente,
+    this.ddiCliente,
   });
 
   @override
@@ -65,6 +69,7 @@ class _AtalhoResgateBrindeState extends State<AtalhoResgateBrinde> {
       nomeCliente: widget.nomeCliente!,
       saldo: widget.saldo!,
       telefoneCliente: widget.telefoneCliente,
+      ddiCliente: widget.ddiCliente,
       idVenda: widget.idVenda,
     );
     if (resgatou && mounted) setState(() => _resgatado = true);

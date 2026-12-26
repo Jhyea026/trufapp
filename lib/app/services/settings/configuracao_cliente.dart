@@ -26,6 +26,13 @@ class ConfiguracaoCliente extends GetxService {
   /// Comprovante do WhatsApp: inclui o apartamento na linha do cliente.
   final RxBool comprovanteMostrarUnidade = true.obs;
 
+  /// Comprovante do WhatsApp: mostra a linha dos pontos (só vale com a
+  /// fidelidade ligada).
+  final RxBool comprovanteMostrarPontos = true.obs;
+
+  /// Programa de pontos ligado.
+  final RxBool fidelidadeAtiva = true.obs;
+
   /// Acesso único: cria e lê o banco na primeira vez.
   static ConfiguracaoCliente get to {
     if (Get.isRegistered<ConfiguracaoCliente>()) {
@@ -43,7 +50,8 @@ class ConfiguracaoCliente extends GetxService {
           .from('configuracao_negocio')
           .select('cliente_unidade_ativa, cliente_unidade_nome, '
               'cliente_unidade_sigla, comprovante_mostrar_cliente, '
-              'comprovante_mostrar_unidade')
+              'comprovante_mostrar_unidade, comprovante_mostrar_pontos, '
+              'fidelidade_ativa')
           .eq('id', 1)
           .maybeSingle();
       if (linha == null) return;
@@ -54,6 +62,9 @@ class ConfiguracaoCliente extends GetxService {
           linha['comprovante_mostrar_cliente'] as bool? ?? true;
       comprovanteMostrarUnidade.value =
           linha['comprovante_mostrar_unidade'] as bool? ?? true;
+      comprovanteMostrarPontos.value =
+          linha['comprovante_mostrar_pontos'] as bool? ?? true;
+      fidelidadeAtiva.value = linha['fidelidade_ativa'] as bool? ?? true;
     } catch (_) {
       // Sem conexão agora: continua com os padrões.
     }

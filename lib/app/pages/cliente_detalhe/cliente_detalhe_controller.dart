@@ -5,6 +5,7 @@ import 'package:trufapp/app/core/components/apptext.dart';
 import 'package:trufapp/app/core/components/botao_secundario.dart';
 import 'package:trufapp/app/core/theme/app_colors.dart';
 import 'package:trufapp/app/core/theme/app_fonts_weight.dart';
+import 'package:trufapp/app/core/models/cliente_venda.dart';
 import 'package:trufapp/app/pages/cliente_detalhe/cliente_brinde/cliente_brindes_page.dart';
 import 'package:trufapp/app/pages/cliente_detalhe/cliente_brinde/mensagens_brinde.dart';
 import 'package:trufapp/app/pages/cliente_detalhe/cliente_brinde/resgatar_brinde_page.dart';
@@ -13,11 +14,10 @@ import 'package:trufapp/app/pages/cliente_detalhe/models/brinde_retirado.dart';
 import 'package:trufapp/app/pages/cliente_detalhe/models/venda_aberta.dart';
 import 'package:trufapp/app/pages/cliente_detalhe/paineis/editar_cliente_painel.dart';
 import 'package:trufapp/app/pages/cliente_detalhe/paineis/receber_tudo_painel.dart';
-import 'package:trufapp/app/core/models/cliente_venda.dart';
+import 'package:trufapp/app/pages/clientes/models/cliente_resumo.dart';
 import 'package:trufapp/app/pages/nova_venda/nova_venda.dart';
 import 'package:trufapp/app/services/clientes_service.dart';
 import 'package:trufapp/app/services/eventos_venda.dart';
-import 'package:trufapp/app/pages/clientes/models/cliente_resumo.dart';
 import 'package:trufapp/app/utils/whatsapp.dart';
 
 /// Estado do detalhe de um cliente (a "ficha": dados, pontos, valores a
@@ -109,7 +109,11 @@ class ClienteDetalheController extends GetxController {
   Future<void> abrirWhatsApp() async {
     final telefone = cliente.value?.telefone;
     if (telefone == null || telefone.isEmpty) return;
-    final abriu = await WhatsApp.abrir(telefone: telefone, texto: '');
+    final abriu = await WhatsApp.abrir(
+      telefone: telefone,
+      ddi: cliente.value?.ddi,
+      texto: '',
+    );
     if (!abriu) {
       _aviso(
         'Não foi possível abrir o WhatsApp',
@@ -129,6 +133,7 @@ class ClienteDetalheController extends GetxController {
           nome: c.nome,
           unidade: c.unidade,
           telefone: c.telefone,
+          ddi: c.ddi,
           saldoPontos: c.saldoPontos,
         ),
       ),
@@ -173,6 +178,7 @@ class ClienteDetalheController extends GetxController {
     if (c == null || emAberto.isEmpty) return;
     final abriu = await WhatsApp.abrir(
       telefone: c.telefone,
+      ddi: c.ddi,
       texto: MensagensCliente.cobranca(c.nome, emAberto.toList()),
     );
     if (!abriu) {
@@ -192,6 +198,7 @@ class ClienteDetalheController extends GetxController {
       nomeCliente: c.nome,
       saldo: c.saldoPontos,
       telefoneCliente: c.telefone,
+      ddiCliente: c.ddi,
     );
     if (resgatou) carregar();
   }
@@ -205,6 +212,7 @@ class ClienteDetalheController extends GetxController {
     required String texto,
   }) {
     final telefone = cliente.value?.telefone;
+    final ddi = cliente.value?.ddi;
     return Get.dialog(
       AlertDialog(
         backgroundColor: AppColors.lightMocha10,
@@ -231,7 +239,7 @@ class ClienteDetalheController extends GetxController {
                 expandir: true,
                 onPressed: () {
                   Get.back();
-                  WhatsApp.abrir(telefone: telefone, texto: texto);
+                  WhatsApp.abrir(telefone: telefone, ddi: ddi, texto: texto);
                 },
               ),
               TextButton(
