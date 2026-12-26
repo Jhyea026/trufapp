@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:trufapp/app/core/models/produto_model.dart';
+import 'package:trufapp/app/pages/produtos/saida/models/saida_models.dart';
+import 'package:trufapp/app/services/saida_service.dart';
 import 'package:trufapp/app/core/components/_dialogs/bottomsheets/novo_produto/produto_service.dart';
 
 /// Aba da tela Produtos.
@@ -8,6 +10,13 @@ enum AbaProdutos { produtos, estoque }
 
 class ProdutosController extends GetxController {
   final ProdutoService _produtoService = ProdutoService();
+  final SaidaService _saidaService = SaidaService();
+
+  /// Minha saída aberta (nula = não estou na rua).
+  final Rxn<SaidaAberta> minhaSaida = Rxn<SaidaAberta>();
+
+  /// Liberado pelo admin para vender na rua (sem isso o botão não aparece).
+  final RxBool podeVenderRua = false.obs;
 
   final RxList<Produto> produtos = <Produto>[].obs;
   final RxBool carregando = false.obs;
@@ -40,12 +49,29 @@ class ProdutosController extends GetxController {
         termoBusca: termoBusca.value,
       );
       produtos.assignAll(lista);
+      await carregarSaida();
     } catch (e) {
       Get.snackbar('Erro', 'Não foi possível carregar os produtos: $e');
     } finally {
       carregando.value = false;
       update();
     }
+  }
+
+  /// Recarrega a minha saída aberta (faixa "Você está na rua").
+  Future<void> carregarSaida() async {
+    try {
+      final r = await Future.wait([
+        _saidaService.minhaSaidaAberta(),
+        _saidaService.podeVenderRua(),
+      ]);
+      minhaSaida.value = r[0] as SaidaAberta?;
+      podeVenderRua.value = r[1] as bool;
+    } catch (_) {
+      minhaSaida.value = null;
+      podeVenderRua.value = false;
+    }
+    update();
   }
 
   void buscar(String termo) {

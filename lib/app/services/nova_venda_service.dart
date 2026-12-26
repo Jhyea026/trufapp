@@ -18,6 +18,21 @@ class NovaVendaRepository {
   /// - tabela "produto", trazendo junto o nome da "categoria";
   /// - view "v_estoque_produto", que já soma o estoque da casa e da rua.
   Future<List<ProdutoVenda>> buscarProdutos() async {
+    // Estoque da mão = só a MINHA mão (o admin enxerga todas as mãos na
+    // view, então a soma "estoque_rua" não serve para vender).
+    final idMinhaMao = (await _db.rpc('id_rua') as num?)?.toInt();
+    final minhaMao = idMinhaMao == null
+        ? <int, int>{}
+        : {
+            for (final l
+                in await _db
+                    .from('estoque')
+                    .select('id_produto, quantidade')
+                    .eq('id_ambiente', idMinhaMao))
+              (l['id_produto'] as num).toInt(): (l['quantidade'] as num)
+                  .toInt(),
+          };
+
     final resultados = await Future.wait<List<Map<String, dynamic>>>([
       _db
           .from('produto')
@@ -55,7 +70,7 @@ class NovaVendaRepository {
         estoque: {
           LocalEstoque.estabelecimento:
               (estoque?['estoque_casa'] as num?)?.toInt() ?? 0,
-          LocalEstoque.mao: (estoque?['estoque_rua'] as num?)?.toInt() ?? 0,
+          LocalEstoque.mao: minhaMao[id] ?? 0,
         },
       );
     }).toList();

@@ -8,6 +8,7 @@ import 'package:trufapp/app/core/theme/app_fonts_weight.dart';
 import 'package:trufapp/app/pages/produtos/paineis/movimentar_estoque_painel.dart';
 import 'package:trufapp/app/pages/produtos/produto_extrato_page.dart';
 import 'package:trufapp/app/pages/produtos/produtos_controller.dart';
+import 'package:trufapp/app/pages/produtos/saida/widgets/vender_na_rua_faixa.dart';
 
 /// Aba Estoque (tela 2 do modelo):
 ///
@@ -32,6 +33,7 @@ class EstoqueAba extends StatelessWidget {
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
+          VenderNaRuaFaixa(controller: controller),
           if (baixos > 0 || filtrando)
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
