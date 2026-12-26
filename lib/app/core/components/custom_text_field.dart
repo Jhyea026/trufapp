@@ -51,6 +51,11 @@ class CustomTextField extends StatefulWidget {
   /// Chamado quando a pessoa toca no botão de ação do teclado.
   final ValueChanged<String>? onSubmitted;
 
+  /// Em campos de senha ([obscure] = true), mostra o olho à direita para
+  /// ver ou esconder o que foi digitado. Padrão = mostra. Passe false para
+  /// um campo de senha sem o olho.
+  final bool mostrarVerSenha;
+
   const CustomTextField({
     super.key,
     required this.hintText,
@@ -77,6 +82,7 @@ class CustomTextField extends StatefulWidget {
     this.textCapitalization = TextCapitalization.none,
     this.textInputAction,
     this.onSubmitted,
+    this.mostrarVerSenha = true,
   });
 
   @override
@@ -85,6 +91,9 @@ class CustomTextField extends StatefulWidget {
 
 class _CustomTextFieldState extends State<CustomTextField> {
   late final FocusNode _focusNode;
+
+  /// Senha visível? Começa escondida.
+  bool _verSenha = false;
 
   @override
   void initState() {
@@ -131,7 +140,7 @@ class _CustomTextFieldState extends State<CustomTextField> {
           if (widget.mostrarLimpar) setState(() {});
         },
         cursorColor: widget.cursorColor ?? AppColors.lightMocha10,
-        obscureText: widget.obscure,
+        obscureText: widget.obscure && !_verSenha,
         keyboardType: widget.keyboardType,
         inputFormatters: widget.inputFormatters,
         autofocus: widget.autofocus,
@@ -179,7 +188,19 @@ class _CustomTextFieldState extends State<CustomTextField> {
             minWidth: 0,
             minHeight: 0,
           ),
-          suffixIcon: widget.mostrarLimpar && temTexto
+          suffixIcon: widget.obscure && widget.mostrarVerSenha
+              ? IconButton(
+                  onPressed: () => setState(() => _verSenha = !_verSenha),
+                  tooltip: _verSenha ? 'Esconder senha' : 'Ver senha',
+                  icon: Icon(
+                    _verSenha ? LucideIcons.eye_off : LucideIcons.eye,
+                    size: 20,
+                    color: _focusNode.hasFocus
+                        ? (widget.focusBorderColor ?? AppColors.lightMocha10)
+                        : (widget.colorHint ?? AppColors.lightMocha10),
+                  ),
+                )
+              : widget.mostrarLimpar && temTexto
               ? IconButton(
                   onPressed: _limpar,
                   icon: Icon(
