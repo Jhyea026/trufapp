@@ -179,13 +179,18 @@ class ClientesRepository {
   // EDITAR E DESATIVAR (Passo 9)
   // ---------------------------------------------------------------------------
 
-  /// Outro cliente ATIVO já usa esse telefone? Devolve o nome dele, ou nulo.
-  /// [telefone] só com números; [exceto] = o próprio cliente.
-  Future<String?> telefoneEmUso(String telefone, {required int exceto}) async {
+  /// Outro cliente ATIVO já usa esse telefone (no mesmo país)? Devolve o
+  /// nome dele, ou nulo. [telefone] só com números; [exceto] = o próprio.
+  Future<String?> telefoneEmUso(
+    String telefone, {
+    required int exceto,
+    String ddi = '55',
+  }) async {
     final linha = await _db
         .from('cliente')
         .select('nome')
         .eq('telefone', telefone)
+        .eq('ddi', ddi)
         .eq('ativo', true)
         .neq('id', exceto)
         .limit(1)
@@ -198,6 +203,7 @@ class ClientesRepository {
     required int id,
     required String nome,
     required String telefone,
+    String ddi = '55',
     String? unidade,
     String? apelido,
     String? endereco,
@@ -213,6 +219,7 @@ class ClientesRepository {
         .update({
           'nome': nome.trim(),
           'telefone': telefone,
+          'ddi': ddi,
           'unidade': limpo(unidade),
           'apelido': limpo(apelido),
           'endereco': limpo(endereco),

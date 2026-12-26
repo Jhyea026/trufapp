@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:trufapp/app/init/app_page.dart';
-import 'package:trufapp/app/services/auth_controller.dart';
+import 'package:trufapp/app/services/auth/auth_controller.dart';
 
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const supabaseKey = String.fromEnvironment('SUPABASE_KEY');

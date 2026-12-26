@@ -29,6 +29,9 @@ class VendaRegistrada {
   /// Telefone do cliente (só números), para enviar o comprovante.
   final String? telefoneCliente;
 
+  /// Código do país do telefone do cliente (ex.: "55").
+  final String? ddiCliente;
+
   /// Saldo de pontos do cliente depois desta venda e a meta do brinde.
   /// Nulo quando a fidelidade está desligada, a venda é sem cliente ou
   /// não foi possível consultar. Nulo = sem linha de pontos no comprovante.
@@ -61,6 +64,7 @@ class VendaRegistrada {
     required this.cliente,
     this.unidadeCliente,
     this.telefoneCliente,
+    this.ddiCliente,
     this.saldoPontos,
     this.metaPontos,
     this.idCliente,

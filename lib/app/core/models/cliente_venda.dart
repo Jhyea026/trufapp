@@ -11,6 +11,9 @@ class ClienteVenda {
   /// Apartamento (ex.: "302"). Opcional.
   final String? unidade;
   final String? telefone;
+
+  /// Código do país do telefone (ex.: "55"). Usado no WhatsApp.
+  final String ddi;
   final int saldoPontos;
 
   const ClienteVenda({
@@ -19,6 +22,7 @@ class ClienteVenda {
     required this.saldoPontos,
     this.unidade,
     this.telefone,
+    this.ddi = '55',
   });
 
   /// Converte o Cliente do app (ex.: o que acabou de ser cadastrado).
@@ -27,6 +31,7 @@ class ClienteVenda {
     nome: cliente.nome,
     unidade: cliente.unidade,
     telefone: cliente.telefone,
+    ddi: cliente.ddi,
     saldoPontos: cliente.saldoPontos,
   );
 

@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:get/get_core/src/get_main.dart';
-import 'package:get/get_instance/src/extension_instance.dart';
+import 'package:get/get.dart';
 import 'package:trufapp/app/core/components/apptext.dart';
 import 'package:trufapp/app/core/components/custom_button.dart';
 import 'package:trufapp/app/core/theme/app_colors.dart';
 import 'package:trufapp/app/core/theme/app_fonts_weight.dart';
-import 'package:trufapp/app/services/auth_controller.dart';
+import 'package:trufapp/app/services/auth/auth_controller.dart';
 
 class BtsConfirmaLogout extends StatelessWidget {
   const BtsConfirmaLogout({super.key});
@@ -33,7 +32,11 @@ class BtsConfirmaLogout extends StatelessWidget {
             spacing: 12,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              CustomButton(acao: () {}, largura: 185, texto: 'Cancelar'),
+              CustomButton(
+                acao: () => Get.back(),
+                largura: 185,
+                texto: 'Cancelar',
+              ),
               CustomButton(
                 acao: () async {
                   await Get.find<AuthController>().logout();

@@ -6,8 +6,10 @@ import 'package:url_launcher/url_launcher.dart';
 /// do app (comprovante, cobrança de fiado, aviso de pedido pronto...).
 ///
 ///   WhatsApp.abrir(telefone: '99999998888', texto: 'Olá!');
+///   WhatsApp.abrir(telefone: '912345678', ddi: '351', texto: 'Olá!');
 ///
-/// - Com telefone: abre direto na conversa (o +55 é colocado sozinho).
+/// - Com telefone: abre direto na conversa. [ddi] é o país do cadastro;
+///   sem ele, vale o Brasil (+55).
 /// - Sem telefone: abre o WhatsApp para a pessoa escolher o contato.
 /// - O texto aceita a formatação do WhatsApp: *negrito*, _itálico_.
 class WhatsApp {
@@ -25,12 +27,15 @@ class WhatsApp {
   ///   (como wa.me) deixava a tela do app em branco ao voltar.
   /// - No computador: "api.whatsapp.com/send", que abre o WhatsApp Web.
   ///   (Não usa wa.me: o redirecionamento dele estraga os emojis.)
-  static Uri link({String? telefone, required String texto}) {
+  static Uri link({String? telefone, String? ddi, required String texto}) {
     final digitos = Telefone.apenasDigitos(telefone ?? '');
-    // Telefone brasileiro (10 ou 11 dígitos) ganha o código do país.
+    final pais = Telefone.apenasDigitos(ddi ?? '');
     final numero = digitos.isEmpty
         ? ''
-        : (digitos.length <= 11 ? '55$digitos' : digitos);
+        : pais.isNotEmpty
+            ? '$pais$digitos'
+            // Sem DDI (cadastro antigo): brasileiro ganha o 55.
+            : (digitos.length <= 11 ? '55$digitos' : digitos);
     final destino = numero.isEmpty ? '' : 'phone=$numero&';
     final mensagem = 'text=${Uri.encodeComponent(texto)}';
 
@@ -45,9 +50,9 @@ class WhatsApp {
   ///
   /// No navegador (PWA), chame direto no toque do botão, sem esperar
   /// nada antes: o Safari bloqueia janelas abertas fora do toque.
-  static Future<bool> abrir({String? telefone, required String texto}) {
+  static Future<bool> abrir({String? telefone, String? ddi, required String texto}) {
     return launchUrl(
-      link(telefone: telefone, texto: texto),
+      link(telefone: telefone, ddi: ddi, texto: texto),
       mode: LaunchMode.externalApplication,
       // No celular, o link só "chama" o app do WhatsApp: abrindo na
       // própria janela ('_self'), o app não navega para outra página e

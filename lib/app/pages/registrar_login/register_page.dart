@@ -3,7 +3,7 @@ import 'package:get/route_manager.dart';
 import 'package:trufapp/app/core/components/app_text_field.dart';
 import 'package:trufapp/app/core/routes/pages_routes.dart';
 import 'package:trufapp/app/core/theme/app_colors.dart';
-import 'package:trufapp/app/services/auth_services.dart';
+import 'package:trufapp/app/services/auth/auth_services.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});

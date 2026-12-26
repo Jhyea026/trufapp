@@ -8,8 +8,12 @@ class Cliente {
   final String? unidade;
   final String? apelido;
 
-  /// Só números, ex.: "99999998888". Para exibir, use Telefone.formatar.
+  /// Só números, sem o DDI, ex.: "99999998888".
+  /// Para exibir, use Telefone.exibir(ddi, telefone).
   final String? telefone;
+
+  /// País do telefone, ex.: "55" (Brasil), "351" (Portugal).
+  final String ddi;
   final String? endereco;
   final String? observacao;
   final int saldoPontos;
@@ -20,6 +24,7 @@ class Cliente {
     this.unidade,
     this.apelido,
     this.telefone,
+    this.ddi = '55',
     this.endereco,
     this.observacao,
     this.saldoPontos = 0,
@@ -31,6 +36,7 @@ class Cliente {
         unidade: map['unidade'] as String?,
         apelido: map['apelido'] as String?,
         telefone: map['telefone'] as String?,
+        ddi: map['ddi'] as String? ?? '55',
         endereco: map['endereco'] as String?,
         observacao: map['observacao'] as String?,
         saldoPontos: (map['saldo_pontos'] as num?)?.toInt() ?? 0,

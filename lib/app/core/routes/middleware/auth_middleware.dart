@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:trufapp/app/core/routes/pages_routes.dart';
-import 'package:trufapp/app/services/auth_controller.dart';
+import 'package:trufapp/app/services/auth/auth_controller.dart';
 
 class AuthMiddleware extends GetMiddleware {
   @override

@@ -1,33 +1,36 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:get/get.dart';
 import 'package:trufapp/app/core/components/_dialogs/_defaults/cards/card_bottom_sheet.dart';
 import 'package:trufapp/app/core/components/_dialogs/_defaults/cards/card_modal.dart';
 import 'package:trufapp/app/core/components/_dialogs/bottomsheets/bts_informacoes_cliente.dart';
 import 'package:trufapp/app/core/components/_dialogs/bottomsheets/novo_cliente/novo_cliente_controller.dart';
 import 'package:trufapp/app/core/components/apptext.dart';
-import 'package:trufapp/app/services/settings/configuracao_cliente.dart';
-import 'package:trufapp/app/core/components/custom_button.dart';
-import 'package:trufapp/app/core/components/custom_text_field.dart';
+import 'package:trufapp/app/core/components/botao_primario.dart';
+import 'package:trufapp/app/core/components/campo_telefone.dart';
 import 'package:trufapp/app/core/theme/app_colors.dart';
 import 'package:trufapp/app/core/theme/app_fonts_weight.dart';
-import 'package:trufapp/app/utils/telefone.dart';
+import 'package:trufapp/app/services/settings/configuracao_cliente.dart';
 
-/// Painel "Novo cliente".
+/// Painel "Novo cliente" (redesenhado em 26/12), usado em Clientes e na
+/// Nova venda:
+///
+///   Novo cliente                                   ✕
+///   Nome
+///   Telefone        [🇧🇷 +55 ⌄] [(11) 9 9999-8888]
+///   Apartamento · opcional   Apelido · opcional
+///   MAIS INFORMAÇÕES · opcional  ┌ Endereço · Observação ┐
+///   [ Cadastrar cliente ]
 ///
 /// Ao cadastrar, fecha devolvendo o Cliente criado:
 ///   final cliente = await Get.bottomSheet(... BtsNovoCliente() ...);
 ///
 /// [abrirInformacoesAoSalvar]: depois de salvar, abre "Informações do
-/// cliente", como antes. A nova venda passa falso, porque só quer o
-/// cliente de volta para selecioná-lo.
-///
-/// [permitirUsarExistente]: se o telefone já for de alguém, mostra o
-/// botão "Usar Fulano", que fecha o painel devolvendo esse cliente.
-/// A nova venda passa verdadeiro.
-///
-/// [editarCliente]: o modo de edição ainda não grava nada. Será ligado
-/// quando a tela de Clientes for ajustada.
+/// cliente". A nova venda passa falso (só quer o cliente de volta).
+/// [permitirUsarExistente]: telefone já cadastrado mostra "Usar Fulano",
+/// que fecha devolvendo esse cliente. A nova venda passa verdadeiro.
+/// [editarCliente]: mantido por compatibilidade (a edição de verdade fica
+/// em Clientes → detalhe → Editar).
 class BtsNovoCliente extends StatefulWidget {
   final bool? editarCliente;
   final bool abrirInformacoesAoSalvar;
@@ -58,7 +61,6 @@ class _BtsNovoClienteState extends State<BtsNovoCliente> {
 
   Future<void> _aoTocarNoBotao() async {
     if (_editando) {
-      // Edição ainda não implementada: mantém o comportamento antigo.
       _fecharEAbrirInformacoes();
       return;
     }
@@ -66,9 +68,7 @@ class _BtsNovoClienteState extends State<BtsNovoCliente> {
     final cliente = await controller.salvar();
     if (cliente == null) return; // erro já aparece na tela
 
-    // Fecha o painel devolvendo o cliente para quem abriu.
     Get.back(result: cliente);
-
     if (widget.abrirInformacoesAoSalvar) _abrirInformacoes();
   }
 
@@ -91,226 +91,297 @@ class _BtsNovoClienteState extends State<BtsNovoCliente> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 40, left: 20, right: 20),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AppText(
-            text: _editando ? 'Editar cliente' : 'Novo cliente',
-            color: AppColors.darkMocha240,
-            fontSize: 28,
-            fontWeight: AppFontsWeight.bold,
-          ),
-          const SizedBox(height: 24),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 8,
+          // CABEÇALHO
+          Row(
             children: [
-              const _Rotulo('Nome'),
-              _Campo(
-                hintText: 'Fulano de tal...',
-                controller: controller.nomeController,
-                onChanged: controller.limparErroNome,
-                autofocus: true,
-                textCapitalization: TextCapitalization.words,
+              Expanded(
+                child: AppText(
+                  text: _editando ? 'Editar cliente' : 'Novo cliente',
+                  fontSize: 20,
+                  fontWeight: AppFontsWeight.bold,
+                  color: AppColors.darkMocha240,
+                ),
               ),
-              Obx(() => _Erro(controller.erroNome.value)),
-
-              // Apartamento: só com a configuração ligada; o nome do
-              // campo também vem da configuração.
-              Obx(() {
-                final config = ConfiguracaoCliente.to;
-                if (!config.unidadeAtiva.value) return const SizedBox.shrink();
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 8,
-                  children: [
-                    _Rotulo(config.unidadeNome.value, opcional: true),
-                    _Campo(
-                      hintText: '302',
-                      controller: controller.unidadeController,
-                      textCapitalization: TextCapitalization.characters,
-                    ),
-                  ],
-                );
-              }),
-
-              const _Rotulo('Apelido', opcional: true),
-              _Campo(
-                hintText: 'Fulano de tal...',
-                controller: controller.apelidoController,
-                textCapitalization: TextCapitalization.words,
-              ),
-
-              const _Rotulo('Endereço', opcional: true),
-              _Campo(
-                hintText: 'Rua x, Nº 1232...',
-                controller: controller.enderecoController,
-                textCapitalization: TextCapitalization.sentences,
-              ),
-
-              const _Rotulo('Telefone'),
-              _Campo(
-                hintText: '(99) 9 9999-9999',
-                controller: controller.telefoneController,
-                onChanged: controller.aoMudarTelefone,
-                keyboardType: TextInputType.phone,
-                inputFormatters: [TelefoneInputFormatter()],
-              ),
-              Obx(() => _Erro(controller.erroTelefone.value)),
-              Obx(() {
-                final existente = controller.clienteExistente.value;
-                if (existente == null || !widget.permitirUsarExistente) {
-                  return const SizedBox.shrink();
-                }
-                return _BotaoUsarExistente(
-                  nome: existente.nome,
-                  onTap: () => Get.back(result: existente),
-                );
-              }),
-
-              const _Rotulo('Observação', opcional: true),
-              _Campo(
-                hintText: 'Adicione uma observação...',
-                controller: controller.observacaoController,
-                textCapitalization: TextCapitalization.sentences,
-                // Último campo: o botão do teclado vira "concluir" e salva.
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) => _aoTocarNoBotao(),
+              IconButton(
+                onPressed: () => Get.back(),
+                icon: const Icon(LucideIcons.x, color: AppColors.darkMocha240),
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          Obx(() => _Erro(controller.erroGeral.value)),
           const SizedBox(height: 8),
+
+          // NOME
           Obx(
-            () => CustomButton(
-              texto: _editando ? 'Salvar' : 'Cadastrar cliente',
-              altura: 47,
-              carregando: controller.salvando.value,
-              corFundo: AppColors.darkMocha420,
-              corHover: AppColors.darkMocha430,
-              corTexto: AppColors.lightMocha10,
-              // Nulo enquanto salva: o botão não responde ao toque.
-              acao: controller.salvando.value ? null : _aoTocarNoBotao,
+            () => _Campo(
+              rotulo: 'Nome',
+              dica: 'Nome do cliente',
+              controller: controller.nomeController,
+              onChanged: controller.limparErroNome,
+              autofocus: true,
+              capitalizacao: TextCapitalization.words,
+              erro: controller.erroNome.value,
             ),
           ),
+
+          // TELEFONE COM PAÍS
+          Obx(
+            () => CampoTelefone(
+              controller: controller.telefoneController,
+              pais: controller.pais.value,
+              onPaisMudou: controller.aoMudarPais,
+              onChanged: controller.aoMudarTelefone,
+              textInputAction: TextInputAction.next,
+              erro: controller.clienteExistente.value == null ? controller.erroTelefone.value : null,
+            ),
+          ),
+
+          // TELEFONE JÁ CADASTRADO
+          Obx(() {
+            final existente = controller.clienteExistente.value;
+            if (existente == null) return const SizedBox.shrink();
+            final ap = ConfiguracaoCliente.to.textoUnidade(existente.unidade);
+            return Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.amber.shade50,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 10,
+                children: [
+                  Row(
+                    spacing: 10,
+                    children: [
+                      _Iniciais(existente.nome),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            AppText(
+                              text: 'Esse telefone já é de ${existente.nome}',
+                              fontSize: 14,
+                              fontWeight: AppFontsWeight.semiBold,
+                              color: Colors.brown.shade800,
+                            ),
+                            if (ap != null) AppText(text: ap, fontSize: 12, color: Colors.brown.shade600),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (widget.permitirUsarExistente)
+                    OutlinedButton(
+                      onPressed: () => Get.back(result: existente),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.darkMocha420,
+                        backgroundColor: AppColors.lightMocha10,
+                        side: const BorderSide(color: AppColors.darkMocha420),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                      child: Text('Usar ${existente.nome}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                    ),
+                ],
+              ),
+            );
+          }),
+
+          // APARTAMENTO + APELIDO
+          Obx(() {
+            final config = ConfiguracaoCliente.to;
+            final apelido = _Campo(
+              rotulo: 'Apelido',
+              opcional: true,
+              dica: 'Ex.: Maria do 302',
+              controller: controller.apelidoController,
+              capitalizacao: TextCapitalization.words,
+            );
+            if (!config.unidadeAtiva.value) return apelido;
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 8,
+              children: [
+                Expanded(
+                  flex: 2,
+                  child: _Campo(
+                    rotulo: config.unidadeNome.value,
+                    opcional: true,
+                    dica: '302',
+                    controller: controller.unidadeController,
+                    capitalizacao: TextCapitalization.characters,
+                  ),
+                ),
+                Expanded(flex: 3, child: apelido),
+              ],
+            );
+          }),
+
+          // MAIS INFORMAÇÕES
+          Padding(
+            padding: const EdgeInsets.fromLTRB(2, 4, 2, 6),
+            child: Row(
+              children: [
+                AppText(
+                  text: 'MAIS INFORMAÇÕES',
+                  fontSize: 12,
+                  fontWeight: AppFontsWeight.semiBold,
+                  color: AppColors.darkMocha150,
+                ),
+                AppText(text: ' · opcional', fontSize: 12, color: AppColors.darkMocha450),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+            decoration: BoxDecoration(
+              color: AppColors.lightMocha30,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Column(
+              children: [
+                _Campo(
+                  rotulo: 'Endereço',
+                  dica: 'Rua, número, bloco...',
+                  controller: controller.enderecoController,
+                  capitalizacao: TextCapitalization.sentences,
+                ),
+                _Campo(
+                  rotulo: 'Observação',
+                  dica: 'Alergia, preferências...',
+                  controller: controller.observacaoController,
+                  capitalizacao: TextCapitalization.sentences,
+                  linhas: 2,
+                  acaoTeclado: TextInputAction.done,
+                  onSubmitted: (_) => _aoTocarNoBotao(),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          Obx(() {
+            final erro = controller.erroGeral.value;
+            if (erro == null) return const SizedBox.shrink();
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: AppText(text: erro, fontSize: 13, color: Colors.red.shade700),
+            );
+          }),
+          Obx(() {
+            final bloqueado = controller.salvando.value || controller.clienteExistente.value != null;
+            return BotaoPrimario(
+              texto: _editando ? 'Salvar' : 'Cadastrar cliente',
+              expandir: true,
+              carregando: controller.salvando.value,
+              onPressed: bloqueado ? null : _aoTocarNoBotao,
+            );
+          }),
         ],
       ),
     );
   }
 }
 
-/// Título de um campo, com "(Opcional)" quando for o caso.
-class _Rotulo extends StatelessWidget {
-  final String texto;
-  final bool opcional;
-
-  const _Rotulo(this.texto, {this.opcional = false});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        AppText(
-          text: texto,
-          color: AppColors.darkMocha240,
-          fontSize: 18,
-          fontWeight: AppFontsWeight.semiBold,
-          textAlign: TextAlign.start,
-        ),
-        if (opcional)
-          AppText(
-            text: ' (Opcional)',
-            color: AppColors.darkMocha240,
-            fontSize: 14,
-            fontWeight: AppFontsWeight.regular,
-            textAlign: TextAlign.start,
-          ),
-      ],
-    );
-  }
-}
-
-/// Campo de texto com o visual que o cadastro já usava.
-/// Por padrão, o botão do teclado é "próximo" e pula para o campo seguinte.
+/// Campo com rótulo pequeno em cima (mesmo estilo das Configurações).
 class _Campo extends StatelessWidget {
-  final String hintText;
+  final String rotulo;
+  final String? dica;
+  final bool opcional;
   final TextEditingController controller;
   final VoidCallback? onChanged;
-  final TextInputType? keyboardType;
-  final List<TextInputFormatter>? inputFormatters;
   final bool autofocus;
-  final TextCapitalization textCapitalization;
-  final TextInputAction textInputAction;
+  final TextCapitalization capitalizacao;
+  final TextInputAction acaoTeclado;
   final ValueChanged<String>? onSubmitted;
+  final String? erro;
+  final int linhas;
 
   const _Campo({
-    required this.hintText,
+    required this.rotulo,
     required this.controller,
+    this.dica,
+    this.opcional = false,
     this.onChanged,
-    this.keyboardType,
-    this.inputFormatters,
     this.autofocus = false,
-    this.textCapitalization = TextCapitalization.none,
-    this.textInputAction = TextInputAction.next,
+    this.capitalizacao = TextCapitalization.none,
+    this.acaoTeclado = TextInputAction.next,
     this.onSubmitted,
+    this.erro,
+    this.linhas = 1,
   });
 
   @override
   Widget build(BuildContext context) {
-    return CustomTextField(
-      hintText: hintText,
-      controller: controller,
-      onChanged: onChanged,
-      keyboardType: keyboardType,
-      inputFormatters: inputFormatters,
-      autofocus: autofocus,
-      textCapitalization: textCapitalization,
-      textInputAction: textInputAction,
-      onSubmitted: onSubmitted,
-      borderColor: AppColors.darkMocha240,
-      colorHint: AppColors.darkMocha150,
-      focusBorderColor: AppColors.darkMocha420,
-      cursorColor: AppColors.darkMocha410,
-      textColor: AppColors.darkMocha420,
+    final corBorda = erro != null ? Colors.red.shade700 : AppColors.darkMocha450;
+    OutlineInputBorder borda(Color c, [double w = 1]) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(color: c, width: w),
+        );
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 4,
+        children: [
+          Row(
+            children: [
+              AppText(text: rotulo, fontSize: 12, color: AppColors.darkMocha150),
+              if (opcional) AppText(text: ' · opcional', fontSize: 12, color: AppColors.darkMocha450),
+            ],
+          ),
+          TextField(
+            controller: controller,
+            autofocus: autofocus,
+            textCapitalization: capitalizacao,
+            textInputAction: linhas > 1 ? TextInputAction.newline : acaoTeclado,
+            onSubmitted: onSubmitted,
+            onChanged: (_) => onChanged?.call(),
+            minLines: linhas,
+            maxLines: linhas,
+            cursorColor: AppColors.darkMocha410,
+            style: const TextStyle(fontSize: 15, color: AppColors.darkMocha240),
+            decoration: InputDecoration(
+              hintText: dica,
+              hintStyle: const TextStyle(color: AppColors.darkMocha450),
+              isDense: true,
+              filled: true,
+              fillColor: AppColors.lightMocha10,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
+              enabledBorder: borda(corBorda),
+              focusedBorder: borda(erro != null ? Colors.red.shade700 : AppColors.darkMocha420, 1.5),
+            ),
+          ),
+          if (erro != null) AppText(text: erro!, fontSize: 12, color: Colors.red.shade700),
+        ],
+      ),
     );
   }
 }
 
-/// Mensagem de erro em vermelho. Some quando não há erro.
-class _Erro extends StatelessWidget {
-  final String? mensagem;
-
-  const _Erro(this.mensagem);
-
-  @override
-  Widget build(BuildContext context) {
-    if (mensagem == null) return const SizedBox.shrink();
-    return AppText(
-      text: mensagem!,
-      fontSize: 14,
-      color: AppColors.secondary500,
-    );
-  }
-}
-
-/// Atalho "Usar Fulano" quando o telefone já é de um cliente.
-class _BotaoUsarExistente extends StatelessWidget {
+class _Iniciais extends StatelessWidget {
   final String nome;
-  final VoidCallback onTap;
-
-  const _BotaoUsarExistente({required this.nome, required this.onTap});
+  const _Iniciais(this.nome);
 
   @override
   Widget build(BuildContext context) {
-    return CustomButton(
-      texto: 'Usar $nome',
-      altura: 40,
-      corFundo: AppColors.lightMocha30,
-      corHover: AppColors.lightMocha40,
-      corTexto: AppColors.darkMocha420,
-      corBorda: AppColors.darkMocha420,
-      acao: onTap,
+    final partes = nome.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    final ini = partes.isEmpty
+        ? '?'
+        : partes.length == 1
+            ? partes.first[0].toUpperCase()
+            : (partes.first[0] + partes.last[0]).toUpperCase();
+    return Container(
+      width: 36,
+      height: 36,
+      alignment: Alignment.center,
+      decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.darkMocha410),
+      child: AppText(text: ini, fontSize: 13, fontWeight: AppFontsWeight.semiBold, color: AppColors.lightMocha10),
     );
   }
 }

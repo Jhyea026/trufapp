@@ -2,14 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:get/get.dart';
-import 'package:trufapp/app/core/components/apptext.dart';
-import 'package:trufapp/app/core/components/custom_avatar.dart';
 import 'package:trufapp/app/core/components/custom_icon_button_navigation.dart';
 import 'package:trufapp/app/core/theme/app_colors.dart';
-import 'package:trufapp/app/core/theme/app_fonts_weight.dart';
 import 'package:trufapp/app/pages/configuracoes/configuracoes_pages.dart';
 import 'package:trufapp/app/pages/home/home_controller.dart';
+import 'package:trufapp/app/pages/configuracoes/widgets/config_widgets.dart';
 import 'package:trufapp/app/pages/nova_venda/nova_venda.dart';
+import 'package:trufapp/app/services/auth/auth_controller.dart';
 
 class HomePage extends StatelessWidget {
   // late navigationController homeController;
@@ -56,24 +55,7 @@ class HomePage extends StatelessWidget {
                 padding: const EdgeInsets.only(left: 12, right: 12),
                 child: Row(
                   children: [
-                    GestureDetector(
-                      onTap: () {
-                        Get.to(ConfiguracoesPages());
-                      },
-                      child: CustomAvatar(
-                        size: 56,
-                        corFundo: AppColors.darkMocha460,
-                        filho: Padding(
-                          padding: const EdgeInsets.all(14.0),
-                          child: AppText(
-                            text: "JH",
-                            color: AppColors.lightMocha10,
-                            fontWeight: AppFontsWeight.semiBold,
-                            fontSize: 100,
-                          ),
-                        ),
-                      ),
-                    ),
+                    const _AvatarTopo(),
                     const Spacer(),
                     Row(
                       spacing: 24,
@@ -83,13 +65,6 @@ class HomePage extends StatelessWidget {
                           // onTap: homeController.mudarAmbiente,
                           child: const Icon(
                             LucideIcons.shopping_cart,
-                            color: Colors.white,
-                          ),
-                        ),
-                        InkWell(
-                          onTap: homeController.sair,
-                          child: const Icon(
-                            LucideIcons.log_out,
                             color: Colors.white,
                           ),
                         ),
@@ -286,19 +261,7 @@ class HomePage extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  CustomAvatar(
-                    size: 56,
-                    corFundo: AppColors.darkMocha460,
-                    filho: Padding(
-                      padding: const EdgeInsets.all(14.0),
-                      child: AppText(
-                        text: "JH",
-                        color: AppColors.lightMocha10,
-                        fontWeight: AppFontsWeight.semiBold,
-                        fontSize: 100,
-                      ),
-                    ),
-                  ),
+                  const _AvatarTopo(),
                   const Spacer(),
                   Row(
                     spacing: 24,
@@ -307,13 +270,6 @@ class HomePage extends StatelessWidget {
                         onTap: homeController.mudarAmbiente,
                         child: const Icon(
                           LucideIcons.arrow_right_left,
-                          color: Colors.white,
-                        ),
-                      ),
-                      InkWell(
-                        onTap: homeController.sair,
-                        child: const Icon(
-                          LucideIcons.log_out,
                           color: Colors.white,
                         ),
                       ),
@@ -387,5 +343,31 @@ class HomePage extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// Avatar do topo: foto ou iniciais do usuário logado. Toque abre
+/// Configurações. (Antes era o "JH" fixo.)
+class _AvatarTopo extends StatelessWidget {
+  const _AvatarTopo();
+
+  @override
+  Widget build(BuildContext context) {
+    final sessao = AuthController.to;
+    return Obx(() {
+      final p = sessao.perfil.value;
+      return GestureDetector(
+        onTap: () async {
+          await Get.to(() => const ConfiguracoesPages());
+          sessao.carregarPerfil();
+        },
+        child: AvatarUsuario(
+          nome: p?.nome ?? '',
+          fotoUrl: p?.fotoUrl,
+          tamanho: 52,
+          corFundo: AppColors.darkMocha460,
+        ),
+      );
+    });
   }
 }

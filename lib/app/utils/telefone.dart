@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:trufapp/app/utils/paises.dart';
 
 /// Telefone brasileiro, para usar em qualquer parte do app.
 ///
@@ -19,6 +20,30 @@ class Telefone {
   static bool valido(String texto) {
     final d = apenasDigitos(texto);
     return d.length == 10 || d.length == 11;
+  }
+
+  /// Confere o telefone para o país escolhido. Devolve a mensagem de erro,
+  /// ou nulo se está certo. [obrigatorio] = false aceita vazio.
+  ///   Brasil: 10 (fixo) ou 11 (celular) dígitos → "Telefone incompleto".
+  ///   Outros: faixa de dígitos do país → "O telefone de Portugal precisa
+  ///   ter 9 dígitos".
+  static String? erro(Pais pais, String texto, {bool obrigatorio = true}) {
+    final d = apenasDigitos(texto);
+    if (d.isEmpty) return obrigatorio ? 'Digite o telefone' : null;
+    if (pais.brasil) return valido(d) ? null : 'Telefone incompleto';
+    if (d.length < pais.minDigitos || d.length > pais.maxDigitos) {
+      return 'O telefone de ${pais.nome} precisa ter ${pais.textoDigitos}';
+    }
+    return null;
+  }
+
+  /// Para exibir com o país: Brasil como sempre "(11) 9 9999-8888";
+  /// outros "+351 912345678". Nulo ou vazio → "".
+  static String exibir(String? ddi, String? texto) {
+    final d = apenasDigitos(texto ?? '');
+    if (d.isEmpty) return '';
+    if (ddi == null || ddi.isEmpty || ddi == '55') return formatar(d);
+    return '+$ddi $d';
   }
 
   /// Formata enquanto digita ou para exibir. Nulo ou vazio → "".

@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:trufapp/app/core/models/cliente.dart';
 import 'package:trufapp/app/services/cliente_service.dart';
+import 'package:trufapp/app/utils/paises.dart';
 import 'package:trufapp/app/utils/telefone.dart';
 
 /// Estado e regras do formulário "Novo cliente".
@@ -20,6 +21,9 @@ class NovoClienteController extends GetxController {
   final enderecoController = TextEditingController();
   final telefoneController = TextEditingController();
   final observacaoController = TextEditingController();
+
+  /// País do telefone (começa no Brasil, +55).
+  final Rx<Pais> pais = Paises.brasil.obs;
 
   /// Enquanto grava no banco. Bloqueia o botão contra toque duplo.
   final RxBool salvando = false.obs;
@@ -38,6 +42,14 @@ class NovoClienteController extends GetxController {
 
   void limparErroNome() => erroNome.value = null;
 
+  /// Trocou o país: o campo já foi limpo; reconfere do zero.
+  void aoMudarPais(Pais novo) {
+    pais.value = novo;
+    aoMudarTelefone();
+  }
+
+  bool _completo(String digitos) => Telefone.erro(pais.value, digitos) == null;
+
   /// Chamado a cada tecla no telefone. Quando o número fica completo,
   /// confere no banco (300 ms depois da última tecla) se já é de alguém.
   void aoMudarTelefone() {
@@ -46,7 +58,7 @@ class NovoClienteController extends GetxController {
     _esperaTelefone?.cancel();
 
     final digitos = Telefone.apenasDigitos(telefoneController.text);
-    if (!Telefone.valido(digitos)) {
+    if (!_completo(digitos)) {
       _ultimoTelefoneConferido = '';
       return;
     }
@@ -58,11 +70,12 @@ class NovoClienteController extends GetxController {
   }
 
   Future<void> _conferirTelefone(String digitos) async {
-    _ultimoTelefoneConferido = digitos;
+    final ddi = pais.value.ddi;
+    _ultimoTelefoneConferido = '$ddi$digitos';
     try {
-      final existente = await _repository.buscarPorTelefone(digitos);
+      final existente = await _repository.buscarPorTelefone(digitos, ddi: ddi);
       // A pessoa pode ter mudado o número enquanto a consulta rodava.
-      if (Telefone.apenasDigitos(telefoneController.text) != digitos) return;
+      if (Telefone.apenasDigitos(telefoneController.text) != digitos || pais.value.ddi != ddi) return;
       _marcarTelefoneEmUso(existente);
     } catch (_) {
       // Sem conexão agora: a conferência é refeita ao salvar.
@@ -89,8 +102,9 @@ class NovoClienteController extends GetxController {
     final digitos = Telefone.apenasDigitos(telefoneController.text);
     if (digitos.isEmpty) {
       erroTelefone.value = 'Digite o telefone do cliente';
-    } else if (!Telefone.valido(digitos)) {
-      erroTelefone.value = 'Telefone incompleto';
+    } else {
+      final erro = Telefone.erro(pais.value, digitos);
+      if (erro != null) erroTelefone.value = erro;
     }
 
     return erroNome.value == null && erroTelefone.value == null;
@@ -105,11 +119,12 @@ class NovoClienteController extends GetxController {
     salvando.value = true;
     try {
       final telefone = Telefone.apenasDigitos(telefoneController.text);
+      final ddi = pais.value.ddi;
 
       // Confere de novo, a menos que já tenha conferido esse número.
-      if (telefone != _ultimoTelefoneConferido) {
-        _ultimoTelefoneConferido = telefone;
-        _marcarTelefoneEmUso(await _repository.buscarPorTelefone(telefone));
+      if ('$ddi$telefone' != _ultimoTelefoneConferido) {
+        _ultimoTelefoneConferido = '$ddi$telefone';
+        _marcarTelefoneEmUso(await _repository.buscarPorTelefone(telefone, ddi: ddi));
       }
       if (clienteExistente.value != null) return null;
 
@@ -118,6 +133,7 @@ class NovoClienteController extends GetxController {
         unidade: unidadeController.text,
         apelido: apelidoController.text,
         telefone: telefone,
+        ddi: ddi,
         endereco: enderecoController.text,
         observacao: observacaoController.text,
       );

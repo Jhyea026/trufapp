@@ -266,7 +266,7 @@ class _BlocoCliente extends StatelessWidget {
                     ),
                   if ((c.telefone ?? '').isNotEmpty)
                     AppText(
-                      text: Telefone.formatar(c.telefone),
+                      text: Telefone.exibir(c.ddi, c.telefone),
                       fontSize: 14,
                       color: AppColors.darkMocha240,
                     ),

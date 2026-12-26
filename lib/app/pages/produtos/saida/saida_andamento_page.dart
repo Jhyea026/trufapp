@@ -25,7 +25,12 @@ import 'package:trufapp/app/utils/moeda.dart';
 /// Devolve true se algo mudou (para a aba Estoque recarregar).
 class SaidaAndamentoPage extends StatefulWidget {
   final SaidaAberta saida;
-  const SaidaAndamentoPage({super.key, required this.saida});
+
+  /// Admin vendo a saída de outra pessoa: só mostra e fecha (Buscar mais
+  /// e Devolver parte são da própria pessoa).
+  final bool somenteFechar;
+
+  const SaidaAndamentoPage({super.key, required this.saida, this.somenteFechar = false});
 
   @override
   State<SaidaAndamentoPage> createState() => _SaidaAndamentoPageState();
@@ -100,7 +105,7 @@ class _SaidaAndamentoPageState extends State<SaidaAndamentoPage> {
             icon: const Icon(LucideIcons.arrow_left),
           ),
           title: AppText(
-            text: 'Na rua',
+            text: widget.somenteFechar ? 'Na rua · ${widget.saida.pessoa}' : 'Na rua',
             fontSize: 20,
             fontWeight: AppFontsWeight.bold,
             color: AppColors.darkMocha240,
@@ -152,14 +157,16 @@ class _SaidaAndamentoPageState extends State<SaidaAndamentoPage> {
             destacarUltima: true,
           ),
           const SizedBox(height: 20),
-          Row(
-            spacing: 10,
-            children: [
-              Expanded(child: _secundario('Buscar mais', () => _mover(DirecaoSaida.buscar))),
-              Expanded(child: _secundario('Devolver parte', () => _mover(DirecaoSaida.devolver))),
-            ],
-          ),
-          const SizedBox(height: 10),
+          if (!widget.somenteFechar) ...[
+            Row(
+              spacing: 10,
+              children: [
+                Expanded(child: _secundario('Buscar mais', () => _mover(DirecaoSaida.buscar))),
+                Expanded(child: _secundario('Devolver parte', () => _mover(DirecaoSaida.devolver))),
+              ],
+            ),
+            const SizedBox(height: 10),
+          ],
           BotaoPrimario(texto: 'Fechar saída', expandir: true, onPressed: _fechar),
         ],
       ),

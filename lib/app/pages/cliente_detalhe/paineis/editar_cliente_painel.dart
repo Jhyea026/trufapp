@@ -11,6 +11,8 @@ import 'package:trufapp/app/pages/clientes/models/cliente_resumo.dart';
 import 'package:trufapp/app/services/clientes_service.dart';
 import 'package:trufapp/app/services/settings/configuracao_cliente.dart';
 import 'package:trufapp/app/utils/moeda.dart';
+import 'package:trufapp/app/core/components/campo_telefone.dart';
+import 'package:trufapp/app/utils/paises.dart';
 import 'package:trufapp/app/utils/telefone.dart';
 
 /// O que aconteceu no painel de edição.
@@ -60,8 +62,11 @@ class _EditarClientePainelState extends State<EditarClientePainel> {
   late final _unidade = TextEditingController(
     text: widget.cliente.unidade ?? '',
   );
+  late Pais _pais = Paises.porDdi(widget.cliente.ddi);
   late final _telefone = TextEditingController(
-    text: Telefone.formatar(widget.cliente.telefone),
+    text: _pais.brasil
+        ? Telefone.formatar(widget.cliente.telefone)
+        : (widget.cliente.telefone ?? ''),
   );
   late final _apelido = TextEditingController(
     text: widget.cliente.apelido ?? '',
@@ -102,9 +107,7 @@ class _EditarClientePainelState extends State<EditarClientePainel> {
       _erroNome = nome.length < 2 ? 'Digite o nome do cliente' : null;
       _erroTelefone = telefone.isEmpty
           ? 'Digite o telefone do cliente'
-          : !Telefone.valido(telefone)
-          ? 'Telefone incompleto'
-          : null;
+          : Telefone.erro(_pais, telefone);
       _erroGeral = null;
     });
     if (_erroNome != null || _erroTelefone != null) return;
@@ -114,6 +117,7 @@ class _EditarClientePainelState extends State<EditarClientePainel> {
       final dono = await _repository.telefoneEmUso(
         telefone,
         exceto: widget.cliente.id,
+        ddi: _pais.ddi,
       );
       if (dono != null) {
         setState(() => _erroTelefone = 'Esse telefone já é do cliente $dono');
@@ -123,6 +127,7 @@ class _EditarClientePainelState extends State<EditarClientePainel> {
         id: widget.cliente.id,
         nome: nome,
         telefone: telefone,
+        ddi: _pais.ddi,
         unidade: _unidade.text,
         apelido: _apelido.text,
         endereco: _endereco.text,
@@ -265,13 +270,17 @@ class _EditarClientePainelState extends State<EditarClientePainel> {
                       ),
               ),
               _rotulo('Telefone'),
-              _campo(
-                _telefone,
-                '(99) 9 9999-9999',
-                teclado: TextInputType.phone,
-                formatadores: [TelefoneInputFormatter()],
+              CampoTelefone(
+                rotulo: null,
+                controller: _telefone,
+                pais: _pais,
+                onPaisMudou: (p) => setState(() => _pais = p),
+                onChanged: () => setState(() {
+                  _erroTelefone = null;
+                  _erroGeral = null;
+                }),
+                erro: _erroTelefone,
               ),
-              if (_erroTelefone != null) _erro(_erroTelefone!),
               _rotulo('Apelido', opcional: true),
               _campo(
                 _apelido,

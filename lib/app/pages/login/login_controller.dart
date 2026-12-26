@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:trufapp/app/core/routes/pages_routes.dart';
-import 'package:trufapp/app/services/auth_services.dart';
+import 'package:trufapp/app/services/auth/auth_controller.dart';
+import 'package:trufapp/app/services/auth/auth_services.dart';
 
 class LoginController extends GetxController {
   final AuthService _authService = AuthService();
@@ -29,7 +29,9 @@ class LoginController extends GetxController {
 
       await _authService.login(login: login, password: password);
 
-      Get.offAllNamed(Routes.dashboard);
+      // Confere a conta antes de entrar: aprovada → Home; aguardando →
+      // "Conta em análise"; bloqueada ou recusada → aviso e fica no login.
+      await AuthController.to.entrarNoApp();
     } on AuthException catch (e) {
       Get.snackbar('Erro ao entrar', e.message);
     } catch (e) {

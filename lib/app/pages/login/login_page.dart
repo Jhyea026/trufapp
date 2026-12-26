@@ -3,7 +3,6 @@ import 'package:get/get.dart';
 import 'package:trufapp/app/core/components/apptext.dart';
 import 'package:trufapp/app/core/components/custom_button.dart';
 import 'package:trufapp/app/core/components/custom_text_field.dart';
-import 'package:trufapp/app/core/routes/pages_routes.dart';
 import 'package:trufapp/app/core/theme/app_colors.dart';
 import 'package:trufapp/app/core/theme/app_fonts_weight.dart';
 import 'package:trufapp/app/pages/login/login_controller.dart';
@@ -79,15 +78,12 @@ class LoginPage extends StatelessWidget {
                             ),
                           ),
                           SizedBox(height: 24),
-                          CustomButton(
-                            texto: 'Criar Conta',
-                            corFundo: AppColors.lightMocha10,
-                            mostraBorda: false,
-                            carregando: false,
-                            corHover: Colors.transparent,
-                            acao: () {
-                              Get.offNamed(Routes.registrar);
-                            },
+                          // Só o administrador cria contas (Configurações →
+                          // Usuários). O botão "Criar Conta" saiu daqui.
+                          AppText(
+                            text: 'Não tem acesso? Fale com o administrador.',
+                            color: AppColors.darkMocha240,
+                            fontSize: 14,
                           ),
                         ],
                       ),

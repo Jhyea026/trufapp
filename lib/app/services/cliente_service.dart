@@ -7,18 +7,19 @@ class ClienteRepository {
   final SupabaseClient _db;
 
   ClienteRepository({SupabaseClient? db})
-    : _db = db ?? Supabase.instance.client;
+      : _db = db ?? Supabase.instance.client;
 
   static const _colunas =
-      'id, nome, unidade, apelido, telefone, endereco, observacao, saldo_pontos';
+      'id, nome, unidade, apelido, telefone, ddi, endereco, observacao, saldo_pontos';
 
-  /// Cliente ativo que já usa esse telefone, ou nulo se não houver.
-  /// [telefone] deve vir só com números.
-  Future<Cliente?> buscarPorTelefone(String telefone) async {
+  /// Cliente ativo que já usa esse telefone (no mesmo país), ou nulo.
+  /// [telefone] deve vir só com números, sem o DDI.
+  Future<Cliente?> buscarPorTelefone(String telefone, {String ddi = '55'}) async {
     final linha = await _db
         .from('cliente')
         .select(_colunas)
         .eq('telefone', telefone)
+        .eq('ddi', ddi)
         .eq('ativo', true)
         .limit(1)
         .maybeSingle();
@@ -32,6 +33,7 @@ class ClienteRepository {
     String? unidade,
     String? apelido,
     String? telefone,
+    String ddi = '55',
     String? endereco,
     String? observacao,
   }) async {
@@ -47,6 +49,7 @@ class ClienteRepository {
           'unidade': limpo(unidade),
           'apelido': limpo(apelido),
           'telefone': limpo(telefone),
+          'ddi': ddi,
           'endereco': limpo(endereco),
           'observacao': limpo(observacao),
           'criado_por': _db.auth.currentUser?.id,
