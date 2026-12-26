@@ -3,9 +3,9 @@ import 'package:trufapp/app/pages/cliente_detalhe/models/brinde_disponivel.dart'
 import 'package:trufapp/app/pages/cliente_detalhe/models/brinde_retirado.dart';
 import 'package:trufapp/app/pages/cliente_detalhe/models/compras_do_cliente.dart';
 import 'package:trufapp/app/pages/cliente_detalhe/models/venda_aberta.dart';
-import 'package:trufapp/app/services/eventos_venda.dart';
 import 'package:trufapp/app/pages/clientes/models/cliente_resumo.dart';
 import 'package:trufapp/app/pages/vendas/models/venda_resumo.dart';
+import 'package:trufapp/app/services/eventos_venda.dart';
 
 /// Tudo o que a tela de Clientes lê ou grava no Supabase.
 ///
@@ -118,10 +118,11 @@ class ClientesRepository {
   /// O usuário está com o modo mão ligado?
   Future<bool> emModoMao() async => (await _db.rpc('em_modo_rua')) == true;
 
-  /// Id do local no banco (ambiente): Estabelecimento = casa, Mão = rua.
-  Future<int> idLocal(LocalVenda local) async {
+  /// Id do local no banco (ambiente): Estabelecimento = casa, Mão = a mão
+  /// do usuário logado. Nulo para quem ainda não tem mão (não liberado).
+  Future<int?> idLocal(LocalVenda local) async {
     final r = await _db.rpc(local == LocalVenda.mao ? 'id_rua' : 'id_casa');
-    return (r as num).toInt();
+    return (r as num?)?.toInt();
   }
 
   /// Produtos que valem brinde, com o estoque no local escolhido.

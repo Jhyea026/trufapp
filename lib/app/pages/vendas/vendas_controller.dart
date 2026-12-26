@@ -26,9 +26,11 @@ class VendasController extends GetxController {
   /// Local escolhido. Nulo = todos os que o usuário pode ver.
   final Rx<LocalVenda?> local = Rx<LocalVenda?>(null);
 
-  /// Modo mão ligado? Sem ele, a tela não mostra nada da mão,
-  /// nem o seletor de local (o banco já não entrega os dados da mão).
-  final RxBool modoMao = false.obs;
+  /// Mostrar a mão (seletor de local e divisão dos totais)?
+  /// Sempre, para todos os usuários. O que cada um vê da mão quem decide
+  /// é o banco: o admin vê todas as mãos; os outros, a própria (com a
+  /// saída aberta) e os fiados das saídas deles.
+  final RxBool modoMao = true.obs;
 
   void selecionarPeriodo(Periodo novo) {
     periodo.value = novo;
@@ -90,15 +92,14 @@ class VendasController extends GetxController {
     super.onClose();
   }
 
-  /// Busca, ao mesmo tempo, o modo mão, a lista e os totais.
+  /// Busca, ao mesmo tempo, a lista e os totais.
   Future<void> carregar() async {
     final buscaId = ++_buscaAtual;
     carregando.value = true;
     erro.value = null;
     try {
-      final modo = await _repository.emModoMao();
-      // Sem o modo mão, o filtro "Mão" não faz sentido: volta para todos.
-      final localUsado = modo ? local.value : null;
+      const modo = true;
+      final localUsado = local.value;
 
       final resultados = await Future.wait<dynamic>([
         _repository.buscarVendas(periodo.value, local: localUsado),

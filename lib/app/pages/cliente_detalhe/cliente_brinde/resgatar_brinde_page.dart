@@ -109,9 +109,11 @@ class _ResgatarBrindePageState extends State<ResgatarBrindePage> {
         _repository.idLocal(LocalVenda.estabelecimento),
         _repository.idLocal(LocalVenda.mao),
       ]);
-      _modoMao = r[0] as bool;
+      final idMao = r[2] as int?;
+      // Sem mão própria (não liberado), só o Estabelecimento.
+      _modoMao = (r[0] as bool) && idMao != null;
       _idsLocal[LocalVenda.estabelecimento] = r[1] as int;
-      _idsLocal[LocalVenda.mao] = r[2] as int;
+      if (idMao != null) _idsLocal[LocalVenda.mao] = idMao;
       await _carregarBrindes();
     } catch (_) {
       if (mounted) {
