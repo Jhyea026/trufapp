@@ -10,6 +10,7 @@ import 'package:trufapp/app/pages/configuracoes/categorias/categorias_page.dart'
 import 'package:trufapp/app/pages/configuracoes/configuracoes_controller.dart';
 import 'package:trufapp/app/pages/configuracoes/conta/meus_dados_page.dart';
 import 'package:trufapp/app/pages/configuracoes/conta/trocar_senha_page.dart';
+import 'package:trufapp/app/pages/configuracoes/empresa/dados_empresa_page.dart';
 import 'package:trufapp/app/pages/configuracoes/negocio/cliente_comprovante_page.dart';
 import 'package:trufapp/app/pages/configuracoes/negocio/estoque_config_page.dart';
 import 'package:trufapp/app/pages/configuracoes/negocio/fidelidade_page.dart';
@@ -20,10 +21,10 @@ import 'package:trufapp/app/pages/configuracoes/widgets/config_widgets.dart';
 
 /// Tela 1 · Configurações (aberta pelo avatar do topo da Home):
 ///
-///   ▓▓▓▓▓ (foto) João Henrique · joao@email.com · [Admin] ▓▓▓▓▓
+///   ▓▓▓▓▓ (foto) João Henrique · joao@email.com · TrufApp Teste · [Admin] ▓▓▓▓▓
 ///   ┌ Meus dados › · Trocar senha › · Esconder valores ◯ ┐
 ///   NEGÓCIO (só admin)
-///   ┌ Usuários (1) › · Venda na rua › · Categorias (3) › · Estoque › ┐
+///   ┌ Dados da empresa › · Usuários (1) › · Venda na rua › · Categorias (3) › · Estoque › ┐
 ///   ┌ Pagamento 0% · 0% › · Fidelidade Ligada › · Cliente e comprovante › ┐
 ///   [ Sair da conta ]
 ///   TrufApp · versão 1.0
@@ -107,7 +108,15 @@ class _ConfiguracoesPagesState extends State<ConfiguracoesPages> {
                       color: AppColors.lightMocha10,
                     ),
                     const SizedBox(height: 2),
-                    AppText(text: p?.email ?? '', fontSize: 13, color: AppColors.lightMocha30),
+                    AppText(
+                      // "joao@email.com · TrufApp Teste"
+                      text: [
+                        p?.email ?? '',
+                        if ((c.sessao.nomeEmpresa.value ?? '').isNotEmpty) c.sessao.nomeEmpresa.value!,
+                      ].where((t) => t.isNotEmpty).join(' · '),
+                      fontSize: 13,
+                      color: AppColors.lightMocha30,
+                    ),
                     if (admin) ...[
                       const SizedBox(height: 8),
                       Container(
@@ -164,6 +173,12 @@ class _ConfiguracoesPagesState extends State<ConfiguracoesPages> {
                             const ConfigSecao('Negócio'),
                             ConfigCartao(
                               children: [
+                                ConfigItem(
+                                  icone: LucideIcons.store,
+                                  texto: 'Dados da empresa',
+                                  apoio: c.sessao.nomeEmpresa.value,
+                                  onTap: () => _abrir(() => const DadosEmpresaPage()),
+                                ),
                                 ConfigItem(
                                   icone: LucideIcons.users,
                                   texto: 'Usuários',

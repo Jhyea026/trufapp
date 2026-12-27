@@ -73,6 +73,9 @@ class ConfiguracaoNegocio {
   final bool mostrarUnidade;
   final bool mostrarPontos;
 
+  /// Comprovante: nome da empresa no topo.
+  final bool mostrarEmpresa;
+
   /// Estoque baixo com até este número (soma de Estabelecimento e mãos).
   final int estoqueAlerta;
 
@@ -87,13 +90,14 @@ class ConfiguracaoNegocio {
     this.mostrarCliente = true,
     this.mostrarUnidade = true,
     this.mostrarPontos = true,
+    this.mostrarEmpresa = true,
     this.estoqueAlerta = 3,
   });
 
   static const colunas = 'pagamento_taxa_credito, pagamento_taxa_debito, '
       'fidelidade_ativa, fidelidade_pontos_por_item, cliente_unidade_ativa, '
       'cliente_unidade_nome, cliente_unidade_sigla, comprovante_mostrar_cliente, '
-      'comprovante_mostrar_unidade, comprovante_mostrar_pontos, estoque_alerta';
+      'comprovante_mostrar_unidade, comprovante_mostrar_pontos, estoque_alerta, comprovante_mostrar_empresa';
 
   factory ConfiguracaoNegocio.fromMap(Map<String, dynamic> m) => ConfiguracaoNegocio(
         taxaCredito: (m['pagamento_taxa_credito'] as num?)?.toDouble() ?? 0,
@@ -106,6 +110,7 @@ class ConfiguracaoNegocio {
         mostrarCliente: m['comprovante_mostrar_cliente'] as bool? ?? true,
         mostrarUnidade: m['comprovante_mostrar_unidade'] as bool? ?? true,
         mostrarPontos: m['comprovante_mostrar_pontos'] as bool? ?? true,
+        mostrarEmpresa: m['comprovante_mostrar_empresa'] as bool? ?? true,
         estoqueAlerta: (m['estoque_alerta'] as num?)?.toInt() ?? 3,
       );
 }
@@ -144,5 +149,51 @@ class ResumoUsuarioMes {
         qtdVendas: (m['qtd_vendas'] as num?)?.toInt() ?? 0,
         totalVendas: (m['total_vendas'] as num?)?.toDouble() ?? 0,
         saidas: (m['saidas'] as num?)?.toInt() ?? 0,
+      );
+}
+
+/// Dados da empresa que o admin vê e edita no app (tabela "empresa").
+class DadosEmpresa {
+  final int id;
+  final String nome;
+  final String ddi;
+  final String? telefone;
+  final String? cep;
+  final String? rua;
+  final String? numero;
+  final String? complemento;
+  final String? bairro;
+  final String? cidade;
+  final String? uf;
+
+  const DadosEmpresa({
+    required this.id,
+    required this.nome,
+    this.ddi = '55',
+    this.telefone,
+    this.cep,
+    this.rua,
+    this.numero,
+    this.complemento,
+    this.bairro,
+    this.cidade,
+    this.uf,
+  });
+
+  static const colunas =
+      'id, nome, ddi, telefone, cep, rua, numero, complemento, bairro, cidade, uf';
+
+  factory DadosEmpresa.fromMap(Map<String, dynamic> m) => DadosEmpresa(
+        id: (m['id'] as num).toInt(),
+        nome: m['nome'] as String? ?? '',
+        ddi: m['ddi'] as String? ?? '55',
+        telefone: m['telefone'] as String?,
+        cep: m['cep'] as String?,
+        rua: m['rua'] as String?,
+        numero: m['numero'] as String?,
+        complemento: m['complemento'] as String?,
+        bairro: m['bairro'] as String?,
+        cidade: m['cidade'] as String?,
+        uf: m['uf'] as String?,
       );
 }

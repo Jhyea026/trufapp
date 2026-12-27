@@ -4,7 +4,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:trufapp/app/core/models/perfil_usuario.dart';
 import 'package:trufapp/app/core/routes/pages_routes.dart';
 import 'package:trufapp/app/pages/autoriza_page/autoriza_page.dart';
+import 'package:trufapp/app/pages/vendas/vendas_controller.dart';
 import 'package:trufapp/app/services/auth/auth_services.dart';
+import 'package:trufapp/app/services/settings/configuracao_cliente.dart';
 
 /// Sessão do app: quem está logado (usuário do login + perfil do banco).
 ///
@@ -15,7 +17,9 @@ import 'package:trufapp/app/services/auth/auth_services.dart';
 /// Também decide para onde a pessoa vai depois do login:
 /// - aprovada → Home;
 /// - aguardando aprovação → tela "Conta em análise";
-/// - bloqueada ou recusada → sai da conta, volta ao login com o aviso.
+/// - bloqueada ou recusada → sai da conta, volta ao login com o aviso;
+/// - empresa suspensa ou com o teste vencido → sai da conta, volta ao
+///   login com "O acesso desta empresa está suspenso...".
 class AuthController extends GetxController {
   final AuthService _authService = AuthService();
   final SupabaseClient _db = Supabase.instance.client;
@@ -24,6 +28,12 @@ class AuthController extends GetxController {
 
   final Rxn<User> user = Rxn<User>();
   final Rxn<PerfilUsuario> perfil = Rxn<PerfilUsuario>();
+
+  /// Nome da empresa de quem está logado (cabeçalho das Configurações).
+  final RxnString nomeEmpresa = RxnString();
+
+  static const _avisoSuspenso =
+      'O acesso desta empresa está suspenso. Entre em contato com o suporte.';
 
   StreamSubscription<AuthState>? _authSubscription;
 
@@ -41,7 +51,10 @@ class AuthController extends GetxController {
     // a pessoa de volta para a Home.
     _authSubscription = _authService.authStateChanges.listen((data) {
       user.value = data.session?.user;
-      if (data.event == AuthChangeEvent.signedOut) perfil.value = null;
+      if (data.event == AuthChangeEvent.signedOut) {
+        perfil.value = null;
+        nomeEmpresa.value = null;
+      }
     });
 
     // App aberto já logado (ex.: recarregou a página): confere se a conta
@@ -55,11 +68,17 @@ class AuthController extends GetxController {
     final p = await _lerPerfil();
     if (p == null) return;
     final motivo = p.motivoSemAcesso;
-    if (motivo != null) await _sairComAviso(motivo);
+    if (motivo != null) {
+      await _sairComAviso(motivo);
+    } else if (await _empresaSuspensa()) {
+      await _sairComAviso(_avisoSuspenso, titulo: 'Acesso suspenso');
+    }
   }
 
   /// Chamado pelo login, logo depois de entrar.
   Future<void> entrarNoApp() async {
+    // Nada da conta anterior fica na memória (configurações, vendas).
+    _limparSessao();
     final p = await _lerPerfil();
     if (p == null) {
       // Não conseguiu ler o perfil (ex.: sem conexão): segue para a Home;
@@ -69,6 +88,10 @@ class AuthController extends GetxController {
     }
     if (p.motivoSemAcesso != null) {
       await _sairComAviso(p.motivoSemAcesso!);
+      return;
+    }
+    if (await _empresaSuspensa()) {
+      await _sairComAviso(_avisoSuspenso, titulo: 'Acesso suspenso');
       return;
     }
     if (!p.aprovado) {
@@ -85,6 +108,8 @@ class AuthController extends GetxController {
     if (p == null) return;
     if (p.motivoSemAcesso != null) {
       await _sairComAviso(p.motivoSemAcesso!);
+    } else if (await _empresaSuspensa()) {
+      await _sairComAviso(_avisoSuspenso, titulo: 'Acesso suspenso');
     } else if (!p.aprovado) {
       await _authService.logout();
       perfil.value = null;
@@ -103,29 +128,61 @@ class AuthController extends GetxController {
           .from('perfil')
           .select(
             'id, nome, email, telefone, ddi, foto_url, is_admin, aprovado, '
-            'pode_vender_rua, bloqueado_em, recusado_em, esconder_valores',
+            'pode_vender_rua, bloqueado_em, recusado_em, esconder_valores, id_empresa',
           )
           .eq('id', id)
           .maybeSingle();
       if (linha == null) return null;
       final p = PerfilUsuario.fromMap(linha);
       perfil.value = p;
+      // Nome da empresa (o banco só devolve a da própria pessoa).
+      final empresa = await _db.from('empresa').select('nome').maybeSingle();
+      nomeEmpresa.value = empresa?['nome'] as String?;
       return p;
     } catch (_) {
       return null; // sem conexão: mantém o que já tinha
     }
   }
 
-  Future<void> _sairComAviso(String motivo) async {
+  /// A empresa está suspensa ou com o teste vencido? O banco só responde
+  /// sim/não ("posso entrar?"). Sem conexão: deixa seguir (o banco
+  /// continua barrando).
+  Future<bool> _empresaSuspensa() async {
+    try {
+      return (await _db.rpc('acesso_liberado')) == false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Apaga da memória o que era da conta anterior: configurações do
+  /// negócio e a tela de Vendas (que fica viva entre as abas).
+  void _limparSessao() {
+    if (Get.isRegistered<ConfiguracaoCliente>()) {
+      Get.delete<ConfiguracaoCliente>(force: true);
+    }
+    if (Get.isRegistered<VendasController>()) {
+      Get.delete<VendasController>(force: true);
+    }
+  }
+
+  Future<void> _sairComAviso(
+    String motivo, {
+    String titulo = 'Sem acesso',
+  }) async {
     await _authService.logout();
     perfil.value = null;
+    nomeEmpresa.value = null;
+    _limparSessao();
     Get.offAllNamed(Routes.login);
-    Get.snackbar('Sem acesso', motivo, duration: const Duration(seconds: 6));
+    Get.snackbar(titulo, motivo, duration: const Duration(seconds: 6));
   }
 
   Future<void> logout() async {
     await _authService.logout();
     perfil.value = null;
+    nomeEmpresa.value = null;
+    _limparSessao();
     Get.offAllNamed(Routes.initial);
   }
 

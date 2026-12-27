@@ -9,7 +9,7 @@ import 'package:trufapp/app/services/settings/configuracao_cliente.dart';
 
 /// Tela 7 · Cliente e comprovante:
 ///   CADASTRO DO CLIENTE   Campo de unidade (•) · Nome do campo · Sigla
-///   COMPROVANTE           Mostrar nome · Mostrar unidade · Mostrar pontos*
+///   COMPROVANTE           Mostrar empresa · Mostrar nome · Mostrar unidade · Mostrar pontos*
 ///   (*) só aparece com a fidelidade ligada.
 class ClienteComprovantePage extends StatefulWidget {
   const ClienteComprovantePage({super.key});
@@ -23,6 +23,7 @@ class _ClienteComprovantePageState extends State<ClienteComprovantePage> {
   final _nome = TextEditingController();
   final _sigla = TextEditingController();
   bool _unidade = true;
+  bool _mostrarEmpresa = true;
   bool _mostrarCliente = true;
   bool _mostrarUnidade = true;
   bool _mostrarPontos = true;
@@ -33,20 +34,18 @@ class _ClienteComprovantePageState extends State<ClienteComprovantePage> {
   @override
   void initState() {
     super.initState();
-    _repo
-        .configuracao()
-        .then((c) {
-          _unidade = c.unidadeAtiva;
-          _nome.text = c.unidadeNome;
-          _sigla.text = c.unidadeSigla;
-          _mostrarCliente = c.mostrarCliente;
-          _mostrarUnidade = c.mostrarUnidade;
-          _mostrarPontos = c.mostrarPontos;
-          _fidelidade = c.fidelidadeAtiva;
-        })
-        .whenComplete(() {
-          if (mounted) setState(() => _carregando = false);
-        });
+    _repo.configuracao().then((c) {
+      _unidade = c.unidadeAtiva;
+      _nome.text = c.unidadeNome;
+      _sigla.text = c.unidadeSigla;
+      _mostrarEmpresa = c.mostrarEmpresa;
+      _mostrarCliente = c.mostrarCliente;
+      _mostrarUnidade = c.mostrarUnidade;
+      _mostrarPontos = c.mostrarPontos;
+      _fidelidade = c.fidelidadeAtiva;
+    }).whenComplete(() {
+      if (mounted) setState(() => _carregando = false);
+    });
   }
 
   @override
@@ -65,10 +64,9 @@ class _ClienteComprovantePageState extends State<ClienteComprovantePage> {
     try {
       await _repo.salvarConfiguracao({
         'cliente_unidade_ativa': _unidade,
-        if (_nome.text.trim().isNotEmpty)
-          'cliente_unidade_nome': _nome.text.trim(),
-        if (_sigla.text.trim().isNotEmpty)
-          'cliente_unidade_sigla': _sigla.text.trim(),
+        if (_nome.text.trim().isNotEmpty) 'cliente_unidade_nome': _nome.text.trim(),
+        if (_sigla.text.trim().isNotEmpty) 'cliente_unidade_sigla': _sigla.text.trim(),
+        'comprovante_mostrar_empresa': _mostrarEmpresa,
         'comprovante_mostrar_cliente': _mostrarCliente,
         'comprovante_mostrar_unidade': _mostrarUnidade,
         'comprovante_mostrar_pontos': _mostrarPontos,
@@ -110,46 +108,40 @@ class _ClienteComprovantePageState extends State<ClienteComprovantePage> {
                   if (_unidade)
                     Padding(
                       padding: const EdgeInsets.only(top: 10),
-                      child: Column(
-                        children: [
-                          ConfigCampo(
-                            rotulo: 'Nome do campo',
-                            controller: _nome,
-                            dica: 'Apartamento',
-                          ),
-                          ConfigCampo(
-                            rotulo: 'Sigla no selo',
-                            controller: _sigla,
-                            dica: 'Ap',
-                          ),
-                        ],
-                      ),
+                      child: Column(children: [
+                        ConfigCampo(rotulo: 'Nome do campo', controller: _nome, dica: 'Apartamento'),
+                        ConfigCampo(rotulo: 'Sigla no selo', controller: _sigla, dica: 'Ap'),
+                      ]),
                     ),
                 ],
               ),
               const ConfigSecao('Comprovante do WhatsApp'),
-              ConfigCartao(
-                children: [
+              ConfigCartao(children: [
+                ConfigChave(
+                  texto: 'Mostrar nome da empresa',
+                  apoio: 'No topo do comprovante',
+                  valor: _mostrarEmpresa,
+                  onChanged: (v) => setState(() => _mostrarEmpresa = v),
+                ),
+                ConfigChave(
+                  texto: 'Mostrar nome do cliente',
+                  valor: _mostrarCliente,
+                  onChanged: (v) => setState(() => _mostrarCliente = v),
+                ),
+                if (_unidade)
                   ConfigChave(
-                    texto: 'Mostrar nome do cliente',
-                    valor: _mostrarCliente,
-                    onChanged: (v) => setState(() => _mostrarCliente = v),
+                    texto: 'Mostrar unidade',
+                    valor: _mostrarUnidade,
+                    onChanged: (v) => setState(() => _mostrarUnidade = v),
                   ),
-                  if (_unidade)
-                    ConfigChave(
-                      texto: 'Mostrar unidade',
-                      valor: _mostrarUnidade,
-                      onChanged: (v) => setState(() => _mostrarUnidade = v),
-                    ),
-                  if (_fidelidade)
-                    ConfigChave(
-                      texto: 'Mostrar pontos',
-                      apoio: 'Saldo do cliente e quanto falta para o brinde',
-                      valor: _mostrarPontos,
-                      onChanged: (v) => setState(() => _mostrarPontos = v),
-                    ),
-                ],
-              ),
+                if (_fidelidade)
+                  ConfigChave(
+                    texto: 'Mostrar pontos',
+                    apoio: 'Saldo do cliente e quanto falta para o brinde',
+                    valor: _mostrarPontos,
+                    onChanged: (v) => setState(() => _mostrarPontos = v),
+                  ),
+              ]),
             ],
     );
   }

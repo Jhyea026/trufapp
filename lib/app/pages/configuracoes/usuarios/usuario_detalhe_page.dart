@@ -14,6 +14,9 @@ import 'package:trufapp/app/core/theme/app_fonts_weight.dart';
 import 'package:trufapp/app/pages/configuracoes/configuracoes_service.dart';
 import 'package:trufapp/app/pages/configuracoes/models/config_models.dart';
 import 'package:trufapp/app/pages/configuracoes/widgets/config_widgets.dart';
+import 'package:trufapp/app/core/components/campo_telefone.dart';
+import 'package:trufapp/app/utils/paises.dart';
+import 'package:trufapp/app/utils/telefone.dart';
 import 'package:trufapp/app/services/auth/auth_controller.dart';
 import 'package:trufapp/app/utils/data_hora.dart';
 import 'package:trufapp/app/utils/moeda.dart';
@@ -36,12 +39,12 @@ class UsuarioDetalhePage extends StatefulWidget {
 class _UsuarioDetalhePageState extends State<UsuarioDetalhePage> {
   final _repo = ConfiguracoesRepository();
   late final _nome = TextEditingController(text: widget.usuario.nome);
+  late Pais _pais = Paises.porDdi(widget.usuario.ddi);
   late final _telefone = TextEditingController(
-    text: widget.usuario.telefone ?? '',
+    text: _pais.brasil ? Telefone.formatar(widget.usuario.telefone) : (widget.usuario.telefone ?? ''),
   );
+  String? _erroTelefone;
   late final _email = TextEditingController(text: widget.usuario.email);
-  final _login = TextEditingController();
-  String? _loginAtual;
 
   late UsuarioResumo u = widget.usuario;
   ResumoUsuarioMes _mes = const ResumoUsuarioMes();
@@ -58,22 +61,9 @@ class _UsuarioDetalhePageState extends State<UsuarioDetalhePage> {
   @override
   void initState() {
     super.initState();
-    _repo
-        .loginDe(u.id)
-        .then((l) {
-          if (!mounted) return;
-          setState(() {
-            _loginAtual = l;
-            _login.text = l ?? '';
-          });
-        })
-        .catchError((_) {});
-    _repo
-        .resumoMes(u.id)
-        .then((m) {
-          if (mounted) setState(() => _mes = m);
-        })
-        .catchError((_) {});
+    _repo.resumoMes(u.id).then((m) {
+      if (mounted) setState(() => _mes = m);
+    }).catchError((_) {});
   }
 
   @override
@@ -81,7 +71,6 @@ class _UsuarioDetalhePageState extends State<UsuarioDetalhePage> {
     _nome.dispose();
     _telefone.dispose();
     _email.dispose();
-    _login.dispose();
     super.dispose();
   }
 
@@ -111,11 +100,7 @@ class _UsuarioDetalhePageState extends State<UsuarioDetalhePage> {
   }
 
   Future<void> _escolherFoto() async {
-    final img = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
-      imageQuality: 80,
-      maxWidth: 600,
-    );
+    final img = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 80, maxWidth: 600);
     if (img == null) return;
     final bytes = await img.readAsBytes();
     setState(() {
@@ -136,30 +121,23 @@ class _UsuarioDetalhePageState extends State<UsuarioDetalhePage> {
       Get.snackbar('Confira', 'E-mail inválido');
       return;
     }
+    final erroTel = Telefone.erro(_pais, _telefone.text, obrigatorio: false);
+    setState(() => _erroTelefone = erroTel);
+    if (erroTel != null) return;
     setState(() => _salvando = true);
     try {
       String? fotoUrl;
       if (_fotoNova != null) {
-        fotoUrl = await _repo.enviarFoto(
-          u.id,
-          _fotoNova!,
-          _nomeArquivo ?? 'foto.jpg',
-        );
+        fotoUrl = await _repo.enviarFoto(u.id, _fotoNova!, _nomeArquivo ?? 'foto.jpg');
       }
-      await _repo.atualizarUsuario(
-        u.id,
-        nome: nome,
-        telefone: _telefone.text,
-        fotoUrl: fotoUrl,
-        removerFoto: _removerFoto,
-      );
+      await _repo.atualizarUsuario(u.id,
+          nome: nome,
+          telefone: Telefone.apenasDigitos(_telefone.text),
+          ddi: _pais.ddi,
+          fotoUrl: fotoUrl,
+          removerFoto: _removerFoto);
       if ((_fotoNova != null || _removerFoto) && u.fotoUrl != null) {
         await _repo.removerFoto(u.fotoUrl);
-      }
-      final login = _login.text.trim().toLowerCase();
-      if (login.isNotEmpty && login != (_loginAtual ?? '')) {
-        await _repo.trocarLoginDeUsuario(u.id, login);
-        _loginAtual = login;
       }
       if (email != u.email.toLowerCase()) {
         await _repo.trocarEmailDeUsuario(u.id, email);
@@ -173,10 +151,7 @@ class _UsuarioDetalhePageState extends State<UsuarioDetalhePage> {
     } on PostgrestException catch (e) {
       Get.snackbar('Não foi possível salvar', e.message);
     } catch (e) {
-      Get.snackbar(
-        'Não foi possível salvar',
-        '$e'.replaceFirst('Exception: ', ''),
-      );
+      Get.snackbar('Não foi possível salvar', '$e'.replaceFirst('Exception: ', ''));
     } finally {
       if (mounted) setState(() => _salvando = false);
     }
@@ -185,84 +160,56 @@ class _UsuarioDetalhePageState extends State<UsuarioDetalhePage> {
   Future<void> _redefinirSenha() async {
     final senha = await RedefinirSenhaPainel.abrir(u.nome);
     if (senha == null) return;
-    final ok = await _executar(
-      () => _repo.redefinirSenha(u.id, senha),
-      'Senha de ${u.nome} redefinida',
-    );
+    final ok = await _executar(() => _repo.redefinirSenha(u.id, senha), 'Senha de ${u.nome} redefinida');
     if (!ok || !mounted) return;
     // Oferece mandar a senha para a pessoa.
-    await Get.dialog(
-      AlertDialog(
-        backgroundColor: AppColors.lightMocha10,
-        title: AppText(
-          text: 'Senha redefinida',
-          fontSize: 18,
-          fontWeight: AppFontsWeight.bold,
-          color: AppColors.darkMocha240,
+    await Get.dialog(AlertDialog(
+      backgroundColor: AppColors.lightMocha10,
+      title: AppText(text: 'Senha redefinida', fontSize: 18, fontWeight: AppFontsWeight.bold, color: AppColors.darkMocha240),
+      content: AppText(text: 'Nova senha de ${u.nome}: $senha', fontSize: 14, color: AppColors.darkMocha240),
+      actions: [
+        TextButton(
+          onPressed: () {
+            Clipboard.setData(ClipboardData(text: senha));
+            Get.back();
+            Get.snackbar('Copiado', 'Senha copiada');
+          },
+          child: const Text('Copiar', style: TextStyle(color: AppColors.darkMocha420)),
         ),
-        content: AppText(
-          text: 'Nova senha de ${u.nome}: $senha',
-          fontSize: 14,
-          color: AppColors.darkMocha240,
-        ),
-        actions: [
+        if ((u.telefone ?? '').isNotEmpty)
           TextButton(
             onPressed: () {
-              Clipboard.setData(ClipboardData(text: senha));
               Get.back();
-              Get.snackbar('Copiado', 'Senha copiada');
+              WhatsApp.abrir(
+                telefone: u.telefone,
+                ddi: u.ddi,
+                texto: 'Olá, ${u.nome}! Sua nova senha do TrufApp é: $senha',
+              );
             },
-            child: const Text(
-              'Copiar',
-              style: TextStyle(color: AppColors.darkMocha420),
-            ),
+            child: const Text('Enviar no WhatsApp',
+                style: TextStyle(color: AppColors.darkMocha420, fontWeight: FontWeight.w700)),
           ),
-          if ((u.telefone ?? '').isNotEmpty)
-            TextButton(
-              onPressed: () {
-                Get.back();
-                WhatsApp.abrir(
-                  telefone: u.telefone,
-                  texto: 'Olá, ${u.nome}! Sua nova senha do TrufApp é: $senha',
-                );
-              },
-              child: const Text(
-                'Enviar no WhatsApp',
-                style: TextStyle(
-                  color: AppColors.darkMocha420,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          TextButton(
-            onPressed: () => Get.back(),
-            child: const Text(
-              'Fechar',
-              style: TextStyle(color: AppColors.darkMocha150),
-            ),
-          ),
-        ],
-      ),
-    );
+        TextButton(
+          onPressed: () => Get.back(),
+          child: const Text('Fechar', style: TextStyle(color: AppColors.darkMocha150)),
+        ),
+      ],
+    ));
   }
 
   Future<void> _bloquear() async {
     final ok = await confirmarAcao(
       titulo: 'Bloquear o acesso de ${u.nome}?',
-      mensagem:
-          'A pessoa sai do app e não consegue mais entrar. As vendas e o histórico continuam guardados.',
+      mensagem: 'A pessoa sai do app e não consegue mais entrar. As vendas e o histórico continuam guardados.',
       confirmar: 'Bloquear',
       perigosa: true,
     );
-    if (ok)
-      _executar(() => _repo.bloquear(u.id), 'Acesso de ${u.nome} bloqueado');
+    if (ok) _executar(() => _repo.bloquear(u.id), 'Acesso de ${u.nome} bloqueado');
   }
 
   @override
   Widget build(BuildContext context) {
-    final temFoto =
-        !_removerFoto &&
-        (_fotoNova != null || (u.fotoUrl?.isNotEmpty ?? false));
+    final temFoto = !_removerFoto && (_fotoNova != null || (u.fotoUrl?.isNotEmpty ?? false));
 
     return PopScope(
       canPop: false,
@@ -275,11 +222,7 @@ class _UsuarioDetalhePageState extends State<UsuarioDetalhePage> {
           Padding(
             padding: const EdgeInsets.only(right: 16),
             child: Center(
-              child: AppText(
-                text: 'Desde ${DataHora.data(u.criadoEm)}',
-                fontSize: 12,
-                color: AppColors.darkMocha150,
-              ),
+              child: AppText(text: 'Desde ${DataHora.data(u.criadoEm)}', fontSize: 12, color: AppColors.darkMocha150),
             ),
           ),
         ],
@@ -289,17 +232,9 @@ class _UsuarioDetalhePageState extends State<UsuarioDetalhePage> {
             child: _fotoNova != null
                 ? GestureDetector(
                     onTap: _escolherFoto,
-                    child: CircleAvatar(
-                      radius: 38,
-                      backgroundImage: MemoryImage(_fotoNova!),
-                    ),
+                    child: CircleAvatar(radius: 38, backgroundImage: MemoryImage(_fotoNova!)),
                   )
-                : AvatarUsuario(
-                    nome: u.nome,
-                    fotoUrl: _removerFoto ? null : u.fotoUrl,
-                    tamanho: 76,
-                    aoTocar: _escolherFoto,
-                  ),
+                : AvatarUsuario(nome: u.nome, fotoUrl: _removerFoto ? null : u.fotoUrl, tamanho: 76, aoTocar: _escolherFoto),
           ),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -319,38 +254,21 @@ class _UsuarioDetalhePageState extends State<UsuarioDetalhePage> {
                     _fotoNova = null;
                     _removerFoto = true;
                   }),
-                  child: AppText(
-                    text: 'Remover',
-                    fontSize: 13,
-                    color: AppColors.darkMocha150,
-                  ),
+                  child: AppText(text: 'Remover', fontSize: 13, color: AppColors.darkMocha150),
                 ),
             ],
           ),
 
           const ConfigSecao('Dados'),
-          ConfigCampo(
-            rotulo: 'Nome',
-            controller: _nome,
-            capitalizacao: TextCapitalization.words,
-          ),
-          ConfigCampo(
-            rotulo: 'Usuário (para entrar)',
-            controller: _login,
-            formatadores: [
-              FilteringTextInputFormatter.allow(RegExp(r'[a-z0-9._-]')),
-            ],
-          ),
-          ConfigCampo(
-            rotulo: 'Telefone',
+          ConfigCampo(rotulo: 'Nome', controller: _nome, capitalizacao: TextCapitalization.words),
+          CampoTelefone(
             controller: _telefone,
-            teclado: TextInputType.phone,
+            pais: _pais,
+            onPaisMudou: (p) => setState(() => _pais = p),
+            onChanged: () => setState(() => _erroTelefone = null),
+            erro: _erroTelefone,
           ),
-          ConfigCampo(
-            rotulo: 'E-mail de login',
-            controller: _email,
-            teclado: TextInputType.emailAddress,
-          ),
+          ConfigCampo(rotulo: 'E-mail (é o login)', controller: _email, teclado: TextInputType.emailAddress),
           BotaoPrimario(
             texto: 'Salvar dados',
             expandir: true,
@@ -359,48 +277,40 @@ class _UsuarioDetalhePageState extends State<UsuarioDetalhePage> {
           ),
 
           const ConfigSecao('Senha'),
-          ConfigCartao(
-            children: [
-              ConfigItem(
-                icone: LucideIcons.key_round,
-                texto: 'Redefinir senha',
-                onTap: _ocupado ? null : _redefinirSenha,
-              ),
-            ],
-          ),
+          ConfigCartao(children: [
+            ConfigItem(
+              icone: LucideIcons.key_round,
+              texto: 'Redefinir senha',
+              onTap: _ocupado ? null : _redefinirSenha,
+            ),
+          ]),
 
           if (!_bloqueado) ...[
             const ConfigSecao('Permissões'),
-            ConfigCartao(
-              children: [
-                ConfigChave(
-                  texto: 'Pode vender na rua',
-                  apoio: u.naRua ? 'Está na rua agora' : null,
-                  valor: u.podeVenderRua,
-                  onChanged: _ocupado
-                      ? null
-                      : (v) => _executar(
+            ConfigCartao(children: [
+              ConfigChave(
+                texto: 'Pode vender na rua',
+                apoio: u.naRua ? 'Está na rua agora' : null,
+                valor: u.podeVenderRua,
+                onChanged: _ocupado
+                    ? null
+                    : (v) => _executar(
                           () => _repo.liberarVendaRua(u.id, v),
-                          v
-                              ? '${u.nome} pode vender na rua'
-                              : '${u.nome} não vende mais na rua',
+                          v ? '${u.nome} pode vender na rua' : '${u.nome} não vende mais na rua',
                         ),
-                ),
-                ConfigChave(
-                  texto: 'Administrador',
-                  apoio: 'Vê tudo e mexe nas configurações',
-                  valor: u.isAdmin,
-                  onChanged: _ocupado || (_souEu && u.isAdmin)
-                      ? null
-                      : (v) => _executar(
+              ),
+              ConfigChave(
+                texto: 'Administrador',
+                apoio: 'Vê tudo e mexe nas configurações',
+                valor: u.isAdmin,
+                onChanged: _ocupado || (_souEu && u.isAdmin)
+                    ? null
+                    : (v) => _executar(
                           () => _repo.definirAdmin(u.id, v),
-                          v
-                              ? '${u.nome} agora é administrador'
-                              : '${u.nome} não é mais administrador',
+                          v ? '${u.nome} agora é administrador' : '${u.nome} não é mais administrador',
                         ),
-                ),
-              ],
-            ),
+              ),
+            ]),
           ],
 
           const ConfigSecao('Este mês'),
@@ -410,10 +320,7 @@ class _UsuarioDetalhePageState extends State<UsuarioDetalhePage> {
               Column(
                 spacing: 6,
                 children: [
-                  _linha(
-                    'Vendas',
-                    '${_mes.qtdVendas} · ${Moeda.formatar(_mes.totalVendas)}',
-                  ),
+                  _linha('Vendas', '${_mes.qtdVendas} · ${Moeda.formatar(_mes.totalVendas)}'),
                   _linha('Saídas na rua', '${_mes.saidas}'),
                 ],
               ),
@@ -429,10 +336,7 @@ class _UsuarioDetalhePageState extends State<UsuarioDetalhePage> {
                     carregando: _ocupado,
                     onPressed: _ocupado
                         ? null
-                        : () => _executar(
-                            () => _repo.desbloquear(u.id),
-                            '${u.nome} pode usar o app de novo',
-                          ),
+                        : () => _executar(() => _repo.desbloquear(u.id), '${u.nome} pode usar o app de novo'),
                   )
                 : OutlinedButton(
                     onPressed: _ocupado ? null : _bloquear,
@@ -440,20 +344,14 @@ class _UsuarioDetalhePageState extends State<UsuarioDetalhePage> {
                       foregroundColor: Colors.red.shade700,
                       side: BorderSide(color: Colors.red.shade700),
                       minimumSize: const Size.fromHeight(48),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
-                    child: const Text(
-                      'Bloquear acesso',
-                      style: TextStyle(fontWeight: FontWeight.w600),
-                    ),
+                    child: const Text('Bloquear acesso', style: TextStyle(fontWeight: FontWeight.w600)),
                   ),
           if (_bloqueado) ...[
             const SizedBox(height: 8),
             AppText(
-              text:
-                  'Ao desbloquear, a liberação para vender na rua volta desligada.',
+              text: 'Ao desbloquear, a liberação para vender na rua volta desligada.',
               fontSize: 12,
               color: AppColors.darkMocha150,
             ),
@@ -464,18 +362,11 @@ class _UsuarioDetalhePageState extends State<UsuarioDetalhePage> {
   }
 
   Widget _linha(String a, String b) => Row(
-    children: [
-      Expanded(
-        child: AppText(text: a, fontSize: 14, color: AppColors.darkMocha240),
-      ),
-      AppText(
-        text: b,
-        fontSize: 14,
-        fontWeight: AppFontsWeight.semiBold,
-        color: AppColors.darkMocha240,
-      ),
-    ],
-  );
+        children: [
+          Expanded(child: AppText(text: a, fontSize: 14, color: AppColors.darkMocha240)),
+          AppText(text: b, fontSize: 14, fontWeight: AppFontsWeight.semiBold, color: AppColors.darkMocha240),
+        ],
+      );
 }
 
 /// Painel "Redefinir senha": digita (ou gera) a nova senha.
@@ -484,8 +375,7 @@ class RedefinirSenhaPainel extends StatefulWidget {
   final String nome;
   const RedefinirSenhaPainel({super.key, required this.nome});
 
-  static Future<String?> abrir(String nome) =>
-      Get.dialog<String>(RedefinirSenhaPainel(nome: nome));
+  static Future<String?> abrir(String nome) => Get.dialog<String>(RedefinirSenhaPainel(nome: nome));
 
   @override
   State<RedefinirSenhaPainel> createState() => _RedefinirSenhaPainelState();
@@ -543,38 +433,19 @@ class _RedefinirSenhaPainelState extends State<RedefinirSenhaPainel> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ConfigCampo(
-            rotulo: 'Nova senha',
-            controller: _senha,
-            senha: true,
-            dica: 'Mínimo de 6 caracteres',
-          ),
+          ConfigCampo(rotulo: 'Nova senha', controller: _senha, senha: true, dica: 'Mínimo de 6 caracteres'),
           Row(
             children: [
-              Expanded(
-                child: AppText(
-                  text: 'Ou gere uma automática',
-                  fontSize: 12,
-                  color: AppColors.darkMocha150,
-                ),
-              ),
+              Expanded(child: AppText(text: 'Ou gere uma automática', fontSize: 12, color: AppColors.darkMocha150)),
               TextButton(
                 onPressed: _gerar,
-                child: const Text(
-                  'Gerar',
-                  style: TextStyle(
-                    color: AppColors.darkMocha420,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+                child: const Text('Gerar', style: TextStyle(color: AppColors.darkMocha420, fontWeight: FontWeight.w700)),
               ),
             ],
           ),
-          if (_erro != null)
-            AppText(text: _erro!, fontSize: 12, color: Colors.red.shade700),
+          if (_erro != null) AppText(text: _erro!, fontSize: 12, color: Colors.red.shade700),
           AppText(
-            text:
-                'A senha vale na hora. Depois você pode copiar ou mandar no WhatsApp.',
+            text: 'A senha vale na hora. Depois você pode copiar ou mandar no WhatsApp.',
             fontSize: 12,
             color: AppColors.darkMocha150,
           ),
@@ -583,20 +454,11 @@ class _RedefinirSenhaPainelState extends State<RedefinirSenhaPainel> {
       actions: [
         TextButton(
           onPressed: () => Get.back(),
-          child: const Text(
-            'Cancelar',
-            style: TextStyle(color: AppColors.darkMocha150),
-          ),
+          child: const Text('Cancelar', style: TextStyle(color: AppColors.darkMocha150)),
         ),
         TextButton(
           onPressed: _confirmar,
-          child: const Text(
-            'Redefinir',
-            style: TextStyle(
-              color: AppColors.darkMocha420,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
+          child: const Text('Redefinir', style: TextStyle(color: AppColors.darkMocha420, fontWeight: FontWeight.w700)),
         ),
       ],
     );

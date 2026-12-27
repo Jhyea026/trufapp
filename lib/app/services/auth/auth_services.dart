@@ -3,34 +3,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 class AuthService {
   final SupabaseClient _supabase = Supabase.instance.client;
 
-  Future<void> cadastrarUsuario({
-    required String name,
-    required String username,
-    required String email,
-    required String senha,
-  }) async {
-    final response = await _supabase.auth.signUp(
-      email: email,
-      password: senha,
-      data: {'nome': name, 'usuario': username},
-    );
-
-    final user = response.user;
-
-    if (user == null) {
-      throw Exception('Não foi possível criar o usuário.');
-    }
-  }
-
+  /// Login só por e-mail: vai direto para o Supabase, sem passar pelo banco
+  /// para descobrir o e-mail a partir do "usuário".
   Future<void> login({required String login, required String password}) async {
-    final response = await _supabase.rpc(
-      'get_login_email',
-      params: {'p_login': login},
+    await _supabase.auth.signInWithPassword(
+      email: login.trim().toLowerCase(),
+      password: password,
     );
-
-    final email = response as String;
-
-    await _supabase.auth.signInWithPassword(email: email, password: password);
   }
 
   User? get currentUser => _supabase.auth.currentUser;
