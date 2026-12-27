@@ -17,11 +17,19 @@ class SeletorPeriodo extends StatelessWidget {
   /// Toque no chip do calendário (abre o painel de datas).
   final VoidCallback onAbrirCalendario;
 
+  /// Mostrar o chip "Ontem"? (A tela Início não usa.)
+  final bool mostrarOntem;
+
+  /// Espaço nas laterais da fileira.
+  final EdgeInsetsGeometry padding;
+
   const SeletorPeriodo({
     super.key,
     required this.atual,
     required this.onSelecionar,
     required this.onAbrirCalendario,
+    this.mostrarOntem = true,
+    this.padding = const EdgeInsets.symmetric(horizontal: 16),
   });
 
   @override
@@ -37,7 +45,7 @@ class SeletorPeriodo extends StatelessWidget {
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: padding,
       child: Row(
         spacing: 8,
         children: [
@@ -51,7 +59,7 @@ class SeletorPeriodo extends StatelessWidget {
               onTap: () => onSelecionar(Periodo.hoje()),
             ),
           chip('Hoje', TipoPeriodo.hoje, Periodo.hoje),
-          chip('Ontem', TipoPeriodo.ontem, Periodo.ontem),
+          if (mostrarOntem) chip('Ontem', TipoPeriodo.ontem, Periodo.ontem),
           chip('7 dias', TipoPeriodo.seteDias, Periodo.seteDias),
           chip('Mês', TipoPeriodo.mes, Periodo.mes),
           if (!personalizado)

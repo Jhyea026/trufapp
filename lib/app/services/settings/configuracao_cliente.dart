@@ -33,6 +33,10 @@ class ConfiguracaoCliente extends GetxService {
   /// Programa de pontos ligado.
   final RxBool fidelidadeAtiva = true.obs;
 
+  /// Estoque baixo com até este número (soma de Estabelecimento e mãos).
+  /// Configurações › Negócio › Estoque. 0 = só avisa quando zerar.
+  final RxInt estoqueAlerta = 3.obs;
+
   /// Acesso único: cria e lê o banco na primeira vez.
   static ConfiguracaoCliente get to {
     if (Get.isRegistered<ConfiguracaoCliente>()) {
@@ -51,7 +55,7 @@ class ConfiguracaoCliente extends GetxService {
           .select('cliente_unidade_ativa, cliente_unidade_nome, '
               'cliente_unidade_sigla, comprovante_mostrar_cliente, '
               'comprovante_mostrar_unidade, comprovante_mostrar_pontos, '
-              'fidelidade_ativa')
+              'fidelidade_ativa, estoque_alerta')
           .eq('id', 1)
           .maybeSingle();
       if (linha == null) return;
@@ -65,6 +69,7 @@ class ConfiguracaoCliente extends GetxService {
       comprovanteMostrarPontos.value =
           linha['comprovante_mostrar_pontos'] as bool? ?? true;
       fidelidadeAtiva.value = linha['fidelidade_ativa'] as bool? ?? true;
+      estoqueAlerta.value = (linha['estoque_alerta'] as num?)?.toInt() ?? 3;
     } catch (_) {
       // Sem conexão agora: continua com os padrões.
     }

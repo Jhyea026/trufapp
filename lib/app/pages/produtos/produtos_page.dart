@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:get/get.dart';
 import 'package:trufapp/app/core/components/_dialogs/_defaults/cards/card_bottom_sheet.dart';
 import 'package:trufapp/app/core/components/_dialogs/_defaults/cards/card_modal.dart';
@@ -21,7 +22,7 @@ import 'package:trufapp/app/pages/produtos/widgets/produto_card.dart';
 ///   [ Produtos | Estoque ]
 ///   ( Buscar produto )
 ///   (Todos) (Trufas) (Empadas) ...
-///   lista de produtos  |  lista de estoque
+///   vitrine de produtos (2 por linha)  |  lista de estoque
 class ProdutosPage extends StatelessWidget {
   const ProdutosPage({super.key});
 
@@ -131,18 +132,28 @@ class ProdutosPage extends StatelessWidget {
                   final lista = controller.produtosFiltrados;
                   if (lista.isEmpty) return const _Vazio();
 
-                  return RefreshIndicator(
-                    color: AppColors.darkMocha420,
-                    onRefresh: controller.carregarProdutos,
-                    child: ListView.separated(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      itemCount: lista.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 8),
-                      itemBuilder: (_, i) => ProdutoCard(
-                        produto: lista[i],
-                        onTap: () => abrirCadastro(idProduto: lista[i].id),
-                      ),
-                    ),
+                  // Vitrine: 2 por linha no celular, 3 ou 4 em telas largas.
+                  return LayoutBuilder(
+                    builder: (context, limites) {
+                      final largura = limites.maxWidth;
+                      final colunas = largura < 600 ? 2 : (largura < 900 ? 3 : 4);
+                      return RefreshIndicator(
+                        color: AppColors.darkMocha420,
+                        onRefresh: controller.carregarProdutos,
+                        child: MasonryGridView.count(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.only(bottom: 12),
+                          crossAxisCount: colunas,
+                          mainAxisSpacing: 10,
+                          crossAxisSpacing: 10,
+                          itemCount: lista.length,
+                          itemBuilder: (_, i) => ProdutoCard(
+                            produto: lista[i],
+                            onTap: () => abrirCadastro(idProduto: lista[i].id),
+                          ),
+                        ),
+                      );
+                    },
                   );
                 }),
               ),

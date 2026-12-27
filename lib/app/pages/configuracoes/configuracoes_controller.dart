@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:trufapp/app/pages/configuracoes/configuracoes_service.dart';
 import 'package:trufapp/app/pages/configuracoes/models/config_models.dart';
 import 'package:trufapp/app/services/auth/auth_controller.dart';
@@ -18,6 +19,27 @@ class ConfiguracoesController extends GetxController {
   void onInit() {
     super.onInit();
     carregar();
+  }
+
+  /// Chave "Esconder valores" (Configurações › Conta).
+  final RxBool salvandoOlho = false.obs;
+
+  Future<void> alterarEsconderValores(bool esconder) async {
+    if (salvandoOlho.value) return;
+    salvandoOlho.value = true;
+    try {
+      await _repo.salvarEsconderValores(esconder);
+      await sessao.carregarPerfil();
+    } on PostgrestException catch (e) {
+      Get.snackbar('Não foi possível salvar', e.message);
+    } catch (_) {
+      Get.snackbar(
+        'Não foi possível salvar',
+        'Confira a conexão e tente de novo.',
+      );
+    } finally {
+      salvandoOlho.value = false;
+    }
   }
 
   /// Relê o perfil e, para o admin, os números do bloco Negócio.

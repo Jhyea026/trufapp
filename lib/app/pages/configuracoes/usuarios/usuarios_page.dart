@@ -10,9 +10,6 @@ import 'package:trufapp/app/pages/configuracoes/usuarios/novo_usuario_page.dart'
 import 'package:trufapp/app/pages/configuracoes/usuarios/usuario_detalhe_page.dart';
 import 'package:trufapp/app/pages/configuracoes/widgets/config_widgets.dart';
 
-/// Tela 3 · Usuários (só admin). Só o admin cria contas, pelo (+):
-///   ATIVOS      (toque → detalhe)
-///   BLOQUEADOS  (toque → detalhe, com Desbloquear)
 class UsuariosPage extends StatefulWidget {
   const UsuariosPage({super.key});
 
@@ -124,9 +121,8 @@ class _UsuariosPageState extends State<UsuariosPage> {
 class _LinhaUsuario extends StatelessWidget {
   final UsuarioResumo usuario;
   final VoidCallback? onTap;
-  final Widget? acao;
 
-  const _LinhaUsuario({required this.usuario, this.onTap, this.acao});
+  const _LinhaUsuario({required this.usuario, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -158,7 +154,6 @@ class _LinhaUsuario extends StatelessWidget {
                 ],
               ),
             ),
-            if (acao != null) acao!,
             if (onTap != null)
               const Icon(
                 Icons.chevron_right,

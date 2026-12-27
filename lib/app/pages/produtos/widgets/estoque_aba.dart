@@ -100,7 +100,8 @@ class _Linha extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = produto;
-    final corCasa = ProdutosController.corEstoque(p.estoqueCasa);
+    // Cor pelo total (Estabelecimento + mão), igual à tela Início.
+    final corCasa = ProdutosController.corEstoque(ProdutosController.totalDe(p));
 
     return InkWell(
       onTap: () async {

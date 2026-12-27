@@ -7,6 +7,7 @@ class UsuarioResumo {
   final String nome;
   final String email;
   final String? telefone;
+  final String ddi;
   final String? fotoUrl;
   final SituacaoUsuario situacao;
   final bool isAdmin;
@@ -19,6 +20,7 @@ class UsuarioResumo {
     required this.nome,
     required this.email,
     this.telefone,
+    this.ddi = '55',
     this.fotoUrl,
     required this.situacao,
     required this.isAdmin,
@@ -32,6 +34,7 @@ class UsuarioResumo {
         nome: m['nome'] as String? ?? '',
         email: m['email'] as String? ?? '',
         telefone: m['telefone'] as String?,
+        ddi: m['ddi'] as String? ?? '55',
         fotoUrl: m['foto_url'] as String?,
         situacao: switch (m['situacao']) {
           'ativo' => SituacaoUsuario.ativo,
@@ -70,6 +73,9 @@ class ConfiguracaoNegocio {
   final bool mostrarUnidade;
   final bool mostrarPontos;
 
+  /// Estoque baixo com até este número (soma de Estabelecimento e mãos).
+  final int estoqueAlerta;
+
   const ConfiguracaoNegocio({
     this.taxaCredito = 0,
     this.taxaDebito = 0,
@@ -81,12 +87,13 @@ class ConfiguracaoNegocio {
     this.mostrarCliente = true,
     this.mostrarUnidade = true,
     this.mostrarPontos = true,
+    this.estoqueAlerta = 3,
   });
 
   static const colunas = 'pagamento_taxa_credito, pagamento_taxa_debito, '
       'fidelidade_ativa, fidelidade_pontos_por_item, cliente_unidade_ativa, '
       'cliente_unidade_nome, cliente_unidade_sigla, comprovante_mostrar_cliente, '
-      'comprovante_mostrar_unidade, comprovante_mostrar_pontos';
+      'comprovante_mostrar_unidade, comprovante_mostrar_pontos, estoque_alerta';
 
   factory ConfiguracaoNegocio.fromMap(Map<String, dynamic> m) => ConfiguracaoNegocio(
         taxaCredito: (m['pagamento_taxa_credito'] as num?)?.toDouble() ?? 0,
@@ -99,6 +106,7 @@ class ConfiguracaoNegocio {
         mostrarCliente: m['comprovante_mostrar_cliente'] as bool? ?? true,
         mostrarUnidade: m['comprovante_mostrar_unidade'] as bool? ?? true,
         mostrarPontos: m['comprovante_mostrar_pontos'] as bool? ?? true,
+        estoqueAlerta: (m['estoque_alerta'] as num?)?.toInt() ?? 3,
       );
 }
 

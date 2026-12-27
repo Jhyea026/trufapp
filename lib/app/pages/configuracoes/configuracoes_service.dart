@@ -18,6 +18,7 @@ class ConfiguracoesRepository {
   Future<void> salvarMeusDados({
     required String nome,
     String? telefone,
+    String ddi = '55',
     String? fotoUrl,
     bool removerFoto = false,
   }) async {
@@ -25,9 +26,16 @@ class ConfiguracoesRepository {
     await _db.from('perfil').update({
       'nome': nome.trim(),
       'telefone': _vazioNulo(telefone),
+      'ddi': ddi,
       if (fotoUrl != null || removerFoto) 'foto_url': removerFoto ? null : fotoUrl,
       'atualizado_em': DateTime.now().toUtc().toIso8601String(),
     }).eq('id', id);
+  }
+
+  /// Padrão do olho do Início: abrir com os valores escondidos?
+  Future<void> salvarEsconderValores(bool esconder) async {
+    final id = _db.auth.currentUser!.id;
+    await _db.from('perfil').update({'esconder_valores': esconder}).eq('id', id);
   }
 
   /// Troca o meu e-mail de login: o Supabase manda um link de confirmação
@@ -90,6 +98,7 @@ class ConfiguracoesRepository {
     String id, {
     required String nome,
     String? telefone,
+    String ddi = '55',
     String? fotoUrl,
     bool removerFoto = false,
   }) =>
@@ -97,6 +106,7 @@ class ConfiguracoesRepository {
         'p_usuario': id,
         'p_nome': nome,
         'p_telefone': _vazioNulo(telefone),
+        'p_ddi': ddi,
         'p_foto_url': fotoUrl,
         'p_remover_foto': removerFoto,
       });
@@ -117,6 +127,7 @@ class ConfiguracoesRepository {
     required String usuario,
     required String email,
     String? telefone,
+    String ddi = '55',
     required String senha,
     bool vendeRua = false,
     bool admin = false,
@@ -127,6 +138,7 @@ class ConfiguracoesRepository {
         'usuario': usuario.trim().toLowerCase(),
         'email': email.trim().toLowerCase(),
         'telefone': _vazioNulo(telefone),
+        'ddi': ddi,
         'senha': senha,
         'vende_rua': vendeRua,
         'admin': admin,

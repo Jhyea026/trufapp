@@ -61,13 +61,13 @@ class HomePage extends StatelessWidget {
                       spacing: 24,
                       children: [
                         //Vai aparecer quando tiver algo no carrinho
-                        InkWell(
-                          // onTap: homeController.mudarAmbiente,
-                          child: const Icon(
-                            LucideIcons.shopping_cart,
-                            color: Colors.white,
-                          ),
-                        ),
+                        // InkWell(
+                        //   onTap: homeController.mudarAmbiente,
+                        //   child: const Icon(
+                        //     LucideIcons.shopping_cart,
+                        //     color: Colors.white,
+                        //   ),
+                        // ),
                       ],
                     ),
                   ],
