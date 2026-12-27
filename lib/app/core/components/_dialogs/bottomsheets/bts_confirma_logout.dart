@@ -14,6 +14,7 @@ class BtsConfirmaLogout extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 40, left: 20, right: 20),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         spacing: 20,
         children: [
           AppText(
@@ -28,26 +29,34 @@ class BtsConfirmaLogout extends StatelessWidget {
             fontSize: 18,
             fontWeight: AppFontsWeight.regular,
           ),
-          Row(
-            spacing: 12,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              CustomButton(
-                acao: () => Get.back(),
-                largura: 185,
-                texto: 'Cancelar',
-              ),
-              CustomButton(
-                acao: () async {
-                  await Get.find<AuthController>().logout();
-                },
-                largura: 185,
-                corFundo: AppColors.darkMocha410,
-                corTexto: AppColors.lightMocha10,
-                corHover: AppColors.darkMocha420,
-                texto: 'Sair',
-              ),
-            ],
+          // Os dois botões dividem a largura da tela (no celular cabem
+          // inteiros); em telas largas ficam com até 185 cada, como antes.
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 185 * 2 + 12),
+            child: Row(
+              spacing: 12,
+              children: [
+                Expanded(
+                  child: CustomButton(
+                    acao: () => Get.back(),
+                    largura: double.infinity,
+                    texto: 'Cancelar',
+                  ),
+                ),
+                Expanded(
+                  child: CustomButton(
+                    acao: () async {
+                      await Get.find<AuthController>().logout();
+                    },
+                    largura: double.infinity,
+                    corFundo: AppColors.darkMocha410,
+                    corTexto: AppColors.lightMocha10,
+                    corHover: AppColors.darkMocha420,
+                    texto: 'Sair',
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),

@@ -7,19 +7,10 @@ import 'package:trufapp/app/pages/autoriza_page/autoriza_page.dart';
 import 'package:trufapp/app/pages/vendas/vendas_controller.dart';
 import 'package:trufapp/app/services/auth/auth_services.dart';
 import 'package:trufapp/app/services/settings/configuracao_cliente.dart';
+import 'package:trufapp/app/pages/clientes/clientes_controller.dart';
+import 'package:trufapp/app/pages/nova_venda/nova_venda_controller.dart';
+import 'package:trufapp/app/pages/produtos/produtos_controller.dart';
 
-/// Sessão do app: quem está logado (usuário do login + perfil do banco).
-///
-///   AuthController.to.perfil.value?.iniciais   // "JH"
-///   AuthController.to.ehAdmin                   // true
-///   await AuthController.to.carregarPerfil();   // relê do banco
-///
-/// Também decide para onde a pessoa vai depois do login:
-/// - aprovada → Home;
-/// - aguardando aprovação → tela "Conta em análise";
-/// - bloqueada ou recusada → sai da conta, volta ao login com o aviso;
-/// - empresa suspensa ou com o teste vencido → sai da conta, volta ao
-///   login com "O acesso desta empresa está suspenso...".
 class AuthController extends GetxController {
   final AuthService _authService = AuthService();
   final SupabaseClient _db = Supabase.instance.client;
@@ -157,12 +148,23 @@ class AuthController extends GetxController {
 
   /// Apaga da memória o que era da conta anterior: configurações do
   /// negócio e a tela de Vendas (que fica viva entre as abas).
+  /// Ao entrar e ao sair, apaga da memória tudo o que é da empresa
+  /// anterior (configuração, listas e telas que ficam guardadas).
   void _limparSessao() {
     if (Get.isRegistered<ConfiguracaoCliente>()) {
       Get.delete<ConfiguracaoCliente>(force: true);
     }
     if (Get.isRegistered<VendasController>()) {
       Get.delete<VendasController>(force: true);
+    }
+    if (Get.isRegistered<ClientesController>()) {
+      Get.delete<ClientesController>(force: true);
+    }
+    if (Get.isRegistered<ProdutosController>()) {
+      Get.delete<ProdutosController>(force: true);
+    }
+    if (Get.isRegistered<NovaVendaController>()) {
+      Get.delete<NovaVendaController>(force: true);
     }
   }
 
