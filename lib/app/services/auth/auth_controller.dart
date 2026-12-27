@@ -103,7 +103,7 @@ class AuthController extends GetxController {
           .from('perfil')
           .select(
             'id, nome, email, telefone, ddi, foto_url, is_admin, aprovado, '
-            'pode_vender_rua, bloqueado_em, recusado_em',
+            'pode_vender_rua, bloqueado_em, recusado_em, esconder_valores',
           )
           .eq('id', id)
           .maybeSingle();

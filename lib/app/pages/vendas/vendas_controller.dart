@@ -52,6 +52,16 @@ class VendasController extends GetxController {
     carregar();
   }
 
+  /// Usado pelo "Ver" dos fiados do Início: período de [desde] até
+  /// hoje, todos os locais, filtro Pendentes e sem busca.
+  void mostrarPendentes(DateTime desde) {
+    periodo.value = Periodo.personalizado(desde, DateTime.now());
+    local.value = null;
+    filtro.value = FiltroPagamento.pendentes;
+    buscaController.clear();
+    carregar();
+  }
+
   /// Texto da busca. Só filtra a lista; não muda os totais.
   final buscaController = TextEditingController();
   final RxString busca = ''.obs;

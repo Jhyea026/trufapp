@@ -11,6 +11,7 @@ import 'package:trufapp/app/pages/configuracoes/configuracoes_controller.dart';
 import 'package:trufapp/app/pages/configuracoes/conta/meus_dados_page.dart';
 import 'package:trufapp/app/pages/configuracoes/conta/trocar_senha_page.dart';
 import 'package:trufapp/app/pages/configuracoes/negocio/cliente_comprovante_page.dart';
+import 'package:trufapp/app/pages/configuracoes/negocio/estoque_config_page.dart';
 import 'package:trufapp/app/pages/configuracoes/negocio/fidelidade_page.dart';
 import 'package:trufapp/app/pages/configuracoes/negocio/pagamento_page.dart';
 import 'package:trufapp/app/pages/configuracoes/negocio/venda_rua_config_page.dart';
@@ -20,9 +21,9 @@ import 'package:trufapp/app/pages/configuracoes/widgets/config_widgets.dart';
 /// Tela 1 · Configurações (aberta pelo avatar do topo da Home):
 ///
 ///   ▓▓▓▓▓ (foto) João Henrique · joao@email.com · [Admin] ▓▓▓▓▓
-///   ┌ Meus dados ›  ┐ ┌ Trocar senha › ┐
+///   ┌ Meus dados › · Trocar senha › · Esconder valores ◯ ┐
 ///   NEGÓCIO (só admin)
-///   ┌ Usuários (1) › · Venda na rua (1 na rua) › · Categorias (3) › ┐
+///   ┌ Usuários (1) › · Venda na rua › · Categorias (3) › · Estoque › ┐
 ///   ┌ Pagamento 0% · 0% › · Fidelidade Ligada › · Cliente e comprovante › ┐
 ///   [ Sair da conta ]
 ///   TrufApp · versão 1.0
@@ -150,6 +151,12 @@ class _ConfiguracoesPagesState extends State<ConfiguracoesPages> {
                                 texto: 'Trocar senha',
                                 onTap: () => _abrir(() => const TrocarSenhaPage()),
                               ),
+                              ConfigChave(
+                                texto: 'Esconder valores',
+                                apoio: 'ao abrir o Início',
+                                valor: p?.esconderValores ?? false,
+                                onChanged: c.salvandoOlho.value ? null : c.alterarEsconderValores,
+                              ),
                             ],
                           ),
 
@@ -174,6 +181,12 @@ class _ConfiguracoesPagesState extends State<ConfiguracoesPages> {
                                   texto: 'Categorias',
                                   apoio: '${c.categorias.value}',
                                   onTap: () => _abrir(() => const CategoriasPage()),
+                                ),
+                                ConfigItem(
+                                  icone: LucideIcons.package,
+                                  texto: 'Estoque',
+                                  apoio: 'Alerta com ${cfg.estoqueAlerta} ou menos',
+                                  onTap: () => _abrir(() => const EstoqueConfigPage()),
                                 ),
                               ],
                             ),

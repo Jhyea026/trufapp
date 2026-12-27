@@ -14,6 +14,9 @@ class PerfilUsuario {
   final bool bloqueado;
   final bool recusado;
 
+  /// Abrir o Início com os valores em reais escondidos (padrão do olho).
+  final bool esconderValores;
+
   const PerfilUsuario({
     required this.id,
     required this.nome,
@@ -26,6 +29,7 @@ class PerfilUsuario {
     this.podeVenderRua = false,
     this.bloqueado = false,
     this.recusado = false,
+    this.esconderValores = false,
   });
 
   factory PerfilUsuario.fromMap(Map<String, dynamic> m) => PerfilUsuario(
@@ -40,6 +44,7 @@ class PerfilUsuario {
         podeVenderRua: m['pode_vender_rua'] as bool? ?? false,
         bloqueado: m['bloqueado_em'] != null,
         recusado: m['recusado_em'] != null,
+        esconderValores: m['esconder_valores'] as bool? ?? false,
       );
 
   /// "João Henrique" → "JH"; "teste" → "TE".

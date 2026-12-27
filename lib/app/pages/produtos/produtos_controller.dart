@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:trufapp/app/core/models/produto_model.dart';
 import 'package:trufapp/app/pages/produtos/saida/models/saida_models.dart';
 import 'package:trufapp/app/services/saida_service.dart';
+import 'package:trufapp/app/services/settings/configuracao_cliente.dart';
 import 'package:trufapp/app/core/components/_dialogs/bottomsheets/novo_produto/produto_service.dart';
 
 /// Aba da tela Produtos.
@@ -33,7 +34,11 @@ class ProdutosController extends GetxController {
   final RxBool soEstoqueBaixo = false.obs;
 
   /// Estoque baixo: até este número fica laranja; 0 fica vermelho.
-  static const estoqueBaixo = 3;
+  /// Vem de Configurações › Negócio › Estoque (o mesmo da tela Início).
+  static int get estoqueBaixo => ConfiguracaoCliente.to.estoqueAlerta.value;
+
+  /// Estoque que conta para o alerta: Estabelecimento + mão.
+  static int totalDe(Produto p) => p.estoqueCasa + p.estoqueRua;
 
   @override
   void onInit() {
@@ -45,9 +50,12 @@ class ProdutosController extends GetxController {
     try {
       carregando.value = true;
       update();
-      final lista = await _produtoService.listarProdutos(
-        termoBusca: termoBusca.value,
-      );
+      // Relê também o número do alerta (o admin pode ter mudado).
+      final r = await Future.wait<dynamic>([
+        _produtoService.listarProdutos(termoBusca: termoBusca.value),
+        ConfiguracaoCliente.to.carregar(),
+      ]);
+      final lista = r[0] as List<Produto>;
       produtos.assignAll(lista);
       await carregarSaida();
     } catch (e) {
@@ -89,9 +97,10 @@ class ProdutosController extends GetxController {
     update();
   }
 
-  /// Quantos produtos ativos estão com estoque baixo no Estabelecimento.
+  /// Quantos produtos ativos estão com estoque baixo (Estabelecimento +
+  /// mão), com o mesmo número da tela Início.
   int get qtdEstoqueBaixo => produtos
-      .where((p) => p.ativo && p.estoqueCasa <= estoqueBaixo)
+      .where((p) => p.ativo && totalDe(p) <= estoqueBaixo)
       .length;
 
   void escolherCategoria(String? nome) {
@@ -119,7 +128,7 @@ class ProdutosController extends GetxController {
     if (aba.value == AbaProdutos.estoque) {
       return base
           .where((p) => p.ativo)
-          .where((p) => !soEstoqueBaixo.value || p.estoqueCasa <= estoqueBaixo)
+          .where((p) => !soEstoqueBaixo.value || totalDe(p) <= estoqueBaixo)
           .toList();
     }
     return [
@@ -129,7 +138,7 @@ class ProdutosController extends GetxController {
   }
 
   /// Cor do número de estoque: vermelho (0), laranja (baixo) ou nula
-  /// (usa a cor normal do card).
+  /// (usa a cor normal do card). Passe o total (totalDe).
   static Color? corEstoque(int quantidade) {
     if (quantidade <= 0) return Colors.red.shade700;
     if (quantidade <= estoqueBaixo) return Colors.orange.shade800;
