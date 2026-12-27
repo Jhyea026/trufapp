@@ -9,10 +9,14 @@ import 'package:trufapp/app/core/theme/app_colors.dart';
 import 'package:trufapp/app/core/theme/app_fonts_weight.dart';
 import 'package:trufapp/app/pages/configuracoes/configuracoes_service.dart';
 import 'package:trufapp/app/pages/configuracoes/widgets/config_widgets.dart';
+import 'package:trufapp/app/core/components/campo_telefone.dart';
+import 'package:trufapp/app/utils/paises.dart';
+import 'package:trufapp/app/utils/telefone.dart';
+
 import 'package:trufapp/app/utils/whatsapp.dart';
 
 /// Novo usuário (só admin): a conta já nasce aprovada.
-///   Nome · Usuário (para entrar) · E-mail · Telefone · Senha [Gerar]
+///   Nome · E-mail (é o login) · Telefone · Senha [Gerar]
 ///   PERMISSÕES: Pode vender na rua · Administrador
 ///   [Criar usuário] → tela de sucesso com o acesso (WhatsApp / Copiar)
 ///
@@ -27,11 +31,11 @@ class NovoUsuarioPage extends StatefulWidget {
 class _NovoUsuarioPageState extends State<NovoUsuarioPage> {
   final _repo = ConfiguracoesRepository();
   final _nome = TextEditingController();
-  final _usuario = TextEditingController();
   final _email = TextEditingController();
   final _telefone = TextEditingController();
   final _senha = TextEditingController();
   bool _vendeRua = false;
+  Pais _pais = Paises.brasil;
   bool _admin = false;
   bool _salvando = false;
   String? _erro;
@@ -39,31 +43,10 @@ class _NovoUsuarioPageState extends State<NovoUsuarioPage> {
   @override
   void dispose() {
     _nome.dispose();
-    _usuario.dispose();
     _email.dispose();
     _telefone.dispose();
     _senha.dispose();
     super.dispose();
-  }
-
-  /// "Maria Souza" → sugere "maria" no usuário, se ainda estiver vazio.
-  void _sugerirUsuario(String nome) {
-    if (_usuario.text.isNotEmpty) return;
-    final primeiro = nome.trim().split(RegExp(r'\s+')).first.toLowerCase();
-    _usuario.text = _semAcento(
-      primeiro,
-    ).replaceAll(RegExp(r'[^a-z0-9._-]'), '');
-  }
-
-  static String _semAcento(String t) {
-    const de = 'áàâãäéèêëíìîïóòôõöúùûüç';
-    const para = 'aaaaaeeeeiiiiooooouuuuc';
-    final b = StringBuffer();
-    for (final ch in t.split('')) {
-      final i = de.indexOf(ch);
-      b.write(i >= 0 ? para[i] : ch);
-    }
-    return b.toString();
   }
 
   void _gerarSenha() {
@@ -82,15 +65,10 @@ class _NovoUsuarioPageState extends State<NovoUsuarioPage> {
 
   String? _validar() {
     if (_nome.text.trim().isEmpty) return 'Informe o nome';
-    if (!RegExp(
-      r'^[a-z0-9._-]{3,30}$',
-    ).hasMatch(_usuario.text.trim().toLowerCase())) {
-      return 'Usuário: de 3 a 30 letras minúsculas, números, ponto, traço ou _';
-    }
-    if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(_email.text.trim()))
-      return 'E-mail inválido';
-    if (_senha.text.trim().length < 6)
-      return 'A senha precisa ter pelo menos 6 caracteres';
+    if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(_email.text.trim())) return 'E-mail inválido';
+    final erroTel = Telefone.erro(_pais, _telefone.text, obrigatorio: false);
+    if (erroTel != null) return erroTel;
+    if (_senha.text.trim().length < 6) return 'A senha precisa ter pelo menos 6 caracteres';
     return null;
   }
 
@@ -103,21 +81,20 @@ class _NovoUsuarioPageState extends State<NovoUsuarioPage> {
     try {
       await _repo.criarUsuario(
         nome: _nome.text,
-        usuario: _usuario.text,
         email: _email.text,
-        telefone: _telefone.text,
+        telefone: Telefone.apenasDigitos(_telefone.text),
+        ddi: _pais.ddi,
         senha: _senha.text.trim(),
         vendeRua: _vendeRua,
         admin: _admin,
       );
-      await Get.off(
-        () => _UsuarioCriadoPage(
-          nome: _nome.text.trim(),
-          usuario: _usuario.text.trim().toLowerCase(),
-          senha: _senha.text.trim(),
-          telefone: _telefone.text.trim(),
-        ),
-      );
+      await Get.off(() => _UsuarioCriadoPage(
+            nome: _nome.text.trim(),
+            email: _email.text.trim().toLowerCase(),
+            senha: _senha.text.trim(),
+            telefone: Telefone.apenasDigitos(_telefone.text),
+            ddi: _pais.ddi,
+          ));
     } catch (e) {
       setState(() => _erro = '$e'.replaceFirst('Exception: ', ''));
     } finally {
@@ -133,8 +110,7 @@ class _NovoUsuarioPageState extends State<NovoUsuarioPage> {
         mainAxisSize: MainAxisSize.min,
         spacing: 8,
         children: [
-          if (_erro != null)
-            AppText(text: _erro!, fontSize: 13, color: Colors.red.shade700),
+          if (_erro != null) AppText(text: _erro!, fontSize: 13, color: Colors.red.shade700),
           BotaoPrimario(
             texto: 'Criar usuário',
             expandir: true,
@@ -149,92 +125,62 @@ class _NovoUsuarioPageState extends State<NovoUsuarioPage> {
           rotulo: 'Nome',
           controller: _nome,
           capitalizacao: TextCapitalization.words,
-          onChanged: _sugerirUsuario,
         ),
         ConfigCampo(
-          rotulo: 'Usuário (para entrar)',
-          controller: _usuario,
-          dica: 'maria',
-          formatadores: [
-            FilteringTextInputFormatter.allow(RegExp(r'[a-zA-Z0-9._-]')),
-            _Minusculas(),
-          ],
-        ),
-        ConfigCampo(
-          rotulo: 'E-mail',
+          rotulo: 'E-mail (é o login)',
           controller: _email,
           teclado: TextInputType.emailAddress,
         ),
-        ConfigCampo(
-          rotulo: 'Telefone',
+        CampoTelefone(
           controller: _telefone,
-          teclado: TextInputType.phone,
+          pais: _pais,
+          onPaisMudou: (p) => setState(() => _pais = p),
         ),
-        ConfigCampo(
-          rotulo: 'Senha',
-          controller: _senha,
-          senha: true,
-          dica: 'Mínimo de 6 caracteres',
-        ),
+        ConfigCampo(rotulo: 'Senha', controller: _senha, senha: true, dica: 'Mínimo de 6 caracteres'),
         Align(
           alignment: Alignment.centerRight,
           child: TextButton(
             onPressed: _gerarSenha,
-            child: const Text(
-              'Gerar senha',
-              style: TextStyle(
-                color: AppColors.darkMocha420,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+            child: const Text('Gerar senha', style: TextStyle(color: AppColors.darkMocha420, fontWeight: FontWeight.w700)),
           ),
         ),
         const ConfigSecao('Permissões'),
-        ConfigCartao(
-          children: [
-            ConfigChave(
-              texto: 'Pode vender na rua',
-              valor: _vendeRua,
-              onChanged: (v) => setState(() => _vendeRua = v),
-            ),
-            ConfigChave(
-              texto: 'Administrador',
-              apoio: 'Vê tudo e mexe nas configurações',
-              valor: _admin,
-              onChanged: (v) => setState(() => _admin = v),
-            ),
-          ],
-        ),
+        ConfigCartao(children: [
+          ConfigChave(
+            texto: 'Pode vender na rua',
+            valor: _vendeRua,
+            onChanged: (v) => setState(() => _vendeRua = v),
+          ),
+          ConfigChave(
+            texto: 'Administrador',
+            apoio: 'Vê tudo e mexe nas configurações',
+            valor: _admin,
+            onChanged: (v) => setState(() => _admin = v),
+          ),
+        ]),
       ],
     );
   }
 }
 
-class _Minusculas extends TextInputFormatter {
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue antes,
-    TextEditingValue depois,
-  ) => depois.copyWith(text: depois.text.toLowerCase());
-}
-
 /// Depois de criar: mostra o acesso para mandar à pessoa.
 class _UsuarioCriadoPage extends StatelessWidget {
   final String nome;
-  final String usuario;
+  final String email;
   final String senha;
   final String telefone;
+  final String ddi;
 
   const _UsuarioCriadoPage({
     required this.nome,
-    required this.usuario,
+    required this.email,
     required this.senha,
     required this.telefone,
+    required this.ddi,
   });
 
-  String get _mensagem =>
-      'Olá, $nome! Seu acesso ao TrufApp:\n'
-      'Usuário: $usuario\nSenha: $senha';
+  String get _mensagem => 'Olá, $nome! Seu acesso ao TrufApp:\n'
+      'E-mail: $email\nSenha: $senha';
 
   @override
   Widget build(BuildContext context) {
@@ -255,15 +201,8 @@ class _UsuarioCriadoPage extends StatelessWidget {
                     child: Container(
                       width: 60,
                       height: 60,
-                      decoration: BoxDecoration(
-                        color: Colors.green.shade50,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.check_rounded,
-                        size: 34,
-                        color: Colors.green.shade700,
-                      ),
+                      decoration: BoxDecoration(color: Colors.green.shade50, shape: BoxShape.circle),
+                      child: Icon(Icons.check_rounded, size: 34, color: Colors.green.shade700),
                     ),
                   ),
                   Center(
@@ -277,13 +216,10 @@ class _UsuarioCriadoPage extends StatelessWidget {
                   ConfigCartao(
                     padding: const EdgeInsets.all(14),
                     children: [
-                      Column(
-                        spacing: 8,
-                        children: [
-                          _linha('Usuário', usuario),
-                          _linha('Senha', senha),
-                        ],
-                      ),
+                      Column(spacing: 8, children: [
+                        _linha('E-mail', email),
+                        _linha('Senha', senha),
+                      ]),
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -291,8 +227,7 @@ class _UsuarioCriadoPage extends StatelessWidget {
                     BotaoPrimario(
                       texto: 'Enviar no WhatsApp',
                       expandir: true,
-                      onPressed: () =>
-                          WhatsApp.abrir(telefone: telefone, texto: _mensagem),
+                      onPressed: () => WhatsApp.abrir(telefone: telefone, ddi: ddi, texto: _mensagem),
                     ),
                   OutlinedButton(
                     onPressed: () {
@@ -303,21 +238,13 @@ class _UsuarioCriadoPage extends StatelessWidget {
                       foregroundColor: AppColors.darkMocha420,
                       side: const BorderSide(color: AppColors.darkMocha420),
                       minimumSize: const Size.fromHeight(46),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
-                    child: const Text(
-                      'Copiar acesso',
-                      style: TextStyle(fontWeight: FontWeight.w600),
-                    ),
+                    child: const Text('Copiar acesso', style: TextStyle(fontWeight: FontWeight.w600)),
                   ),
                   TextButton(
                     onPressed: () => Get.back(result: true),
-                    child: const Text(
-                      'Concluir',
-                      style: TextStyle(color: AppColors.darkMocha150),
-                    ),
+                    child: const Text('Concluir', style: TextStyle(color: AppColors.darkMocha150)),
                   ),
                 ],
               ),
@@ -329,16 +256,9 @@ class _UsuarioCriadoPage extends StatelessWidget {
   }
 
   Widget _linha(String a, String b) => Row(
-    children: [
-      Expanded(
-        child: AppText(text: a, fontSize: 14, color: AppColors.darkMocha150),
-      ),
-      AppText(
-        text: b,
-        fontSize: 16,
-        fontWeight: AppFontsWeight.bold,
-        color: AppColors.darkMocha240,
-      ),
-    ],
-  );
+        children: [
+          Expanded(child: AppText(text: a, fontSize: 14, color: AppColors.darkMocha150)),
+          AppText(text: b, fontSize: 16, fontWeight: AppFontsWeight.bold, color: AppColors.darkMocha240),
+        ],
+      );
 }

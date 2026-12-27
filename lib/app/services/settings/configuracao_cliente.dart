@@ -33,6 +33,12 @@ class ConfiguracaoCliente extends GetxService {
   /// Programa de pontos ligado.
   final RxBool fidelidadeAtiva = true.obs;
 
+  /// Comprovante do WhatsApp: mostra o nome da empresa no topo.
+  final RxBool comprovanteMostrarEmpresa = true.obs;
+
+  /// Nome da empresa de quem está logado ("TrufApp Teste").
+  final RxString nomeEmpresa = ''.obs;
+
   /// Estoque baixo com até este número (soma de Estabelecimento e mãos).
   /// Configurações › Negócio › Estoque. 0 = só avisa quando zerar.
   final RxInt estoqueAlerta = 3.obs;
@@ -55,9 +61,13 @@ class ConfiguracaoCliente extends GetxService {
           .select('cliente_unidade_ativa, cliente_unidade_nome, '
               'cliente_unidade_sigla, comprovante_mostrar_cliente, '
               'comprovante_mostrar_unidade, comprovante_mostrar_pontos, '
-              'fidelidade_ativa, estoque_alerta')
-          .eq('id', 1)
+              'fidelidade_ativa, estoque_alerta, comprovante_mostrar_empresa')
+          .maybeSingle(); // o banco só devolve a linha da minha empresa
+      final empresa = await Supabase.instance.client
+          .from('empresa')
+          .select('nome')
           .maybeSingle();
+      nomeEmpresa.value = empresa?['nome'] as String? ?? '';
       if (linha == null) return;
       unidadeAtiva.value = linha['cliente_unidade_ativa'] as bool? ?? true;
       unidadeNome.value = linha['cliente_unidade_nome'] as String? ?? 'Apartamento';
@@ -70,6 +80,8 @@ class ConfiguracaoCliente extends GetxService {
           linha['comprovante_mostrar_pontos'] as bool? ?? true;
       fidelidadeAtiva.value = linha['fidelidade_ativa'] as bool? ?? true;
       estoqueAlerta.value = (linha['estoque_alerta'] as num?)?.toInt() ?? 3;
+      comprovanteMostrarEmpresa.value =
+          linha['comprovante_mostrar_empresa'] as bool? ?? true;
     } catch (_) {
       // Sem conexão agora: continua com os padrões.
     }

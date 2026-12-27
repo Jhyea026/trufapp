@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:trufapp/app/pages/configuracoes/models/config_models.dart';
 import 'package:trufapp/app/pages/produtos/saida/models/saida_models.dart';
+import 'package:trufapp/app/services/auth/auth_controller.dart';
 
 /// Tudo o que as telas de Configurações leem ou gravam no Supabase.
 /// Os erros do banco chegam como PostgrestException (mensagem já em
@@ -51,10 +52,13 @@ class ConfiguracoesRepository {
 
   // ───────────────────────── FOTOS ─────────────────────────
 
-  /// Envia a foto para a pasta do usuário ([idUsuario]) e devolve o link.
+  /// Envia a foto para a pasta "<empresa>/<usuário>" e devolve o link.
+  /// (O banco só aceita fotos na pasta da própria empresa.)
   Future<String> enviarFoto(String idUsuario, Uint8List bytes, String nomeArquivo) async {
+    final idEmpresa = AuthController.to.perfil.value?.idEmpresa;
+    if (idEmpresa == null) throw Exception('Não foi possível identificar a empresa');
     final ext = nomeArquivo.contains('.') ? nomeArquivo.split('.').last.toLowerCase() : 'jpg';
-    final caminho = '$idUsuario/${DateTime.now().millisecondsSinceEpoch}.$ext';
+    final caminho = '$idEmpresa/$idUsuario/${DateTime.now().millisecondsSinceEpoch}.$ext';
     await _db.storage.from(_bucketFotos).uploadBinary(
           caminho,
           bytes,
@@ -124,7 +128,6 @@ class ConfiguracoesRepository {
   /// Admin cria uma conta já aprovada, com as permissões escolhidas.
   Future<void> criarUsuario({
     required String nome,
-    required String usuario,
     required String email,
     String? telefone,
     String ddi = '55',
@@ -135,7 +138,6 @@ class ConfiguracoesRepository {
       _adminUsuario({
         'acao': 'criar',
         'nome': nome.trim(),
-        'usuario': usuario.trim().toLowerCase(),
         'email': email.trim().toLowerCase(),
         'telefone': _vazioNulo(telefone),
         'ddi': ddi,
@@ -143,16 +145,6 @@ class ConfiguracoesRepository {
         'vende_rua': vendeRua,
         'admin': admin,
       });
-
-  /// Usuário de login de alguém (ex.: "maria").
-  Future<String?> loginDe(String id) async {
-    final r = await _db.from('perfil').select('usuario').eq('id', id).maybeSingle();
-    return r?['usuario'] as String?;
-  }
-
-  /// Admin troca o usuário de login de alguém.
-  Future<void> trocarLoginDeUsuario(String id, String usuario) =>
-      _adminUsuario({'acao': 'usuario', 'id_usuario': id, 'usuario': usuario});
 
   /// Admin troca o e-mail de login de alguém, na hora.
   Future<void> trocarEmailDeUsuario(String id, String email) =>
@@ -200,6 +192,19 @@ class ConfiguracoesRepository {
     } else {
       await _db.from('categoria').update(dados).eq('id', id);
     }
+  }
+
+  // ───────────────────────── EMPRESA (admin) ─────────────────────────
+
+  /// Dados da minha empresa (o banco só devolve a da própria pessoa).
+  Future<DadosEmpresa?> dadosEmpresa() async {
+    final linha = await _db.from('empresa').select(DadosEmpresa.colunas).maybeSingle();
+    return linha == null ? null : DadosEmpresa.fromMap(linha);
+  }
+
+  /// Grava os dados da empresa (só o admin consegue; o banco confere).
+  Future<void> salvarEmpresa(int id, Map<String, dynamic> dados) async {
+    await _db.from('empresa').update(dados).eq('id', id);
   }
 
   // ───────────────────────── NEGÓCIO (admin) ─────────────────────────

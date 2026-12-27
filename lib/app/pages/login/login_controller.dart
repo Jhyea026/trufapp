@@ -19,15 +19,20 @@ class LoginController extends GetxController {
     final password = passwordController.text;
 
     if (login.isEmpty || password.isEmpty) {
-      Get.snackbar('Atenção', 'Preencha o usuário/e-mail e a senha.');
+      Get.snackbar('Atenção', 'Preencha o e-mail e a senha.');
+      return;
+    }
 
+    // Entra só com e-mail (o login por "usuário" saiu).
+    if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(login)) {
+      Get.snackbar('Atenção', 'Digite um e-mail válido.');
       return;
     }
 
     try {
       isLoading.value = true;
 
-      await _authService.login(login: login, password: password);
+      await _authService.login(login: login.toLowerCase(), password: password);
 
       // Confere a conta antes de entrar: aprovada → Home; aguardando →
       // "Conta em análise"; bloqueada ou recusada → aviso e fica no login.

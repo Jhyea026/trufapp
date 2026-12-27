@@ -1,11 +1,12 @@
-import 'package:trufapp/app/core/models/venda_registrada.dart';
 import 'package:trufapp/app/services/settings/configuracao_cliente.dart';
+import 'package:trufapp/app/core/models/venda_registrada.dart';
 import 'package:trufapp/app/utils/data_hora.dart';
 import 'package:trufapp/app/utils/moeda.dart';
 
 /// Monta o texto do comprovante para enviar pelo WhatsApp.
 ///
-///   *TrufApp · Comprovante*
+///   *TrufApp Teste*                      ← nome da empresa (configuração)
+///   *Comprovante*
 ///   Venda nº 31 · 13/12/2026 17:31
 ///   Cliente: João Henrique · Ap 302      ← conforme a configuração
 ///
@@ -22,14 +23,23 @@ import 'package:trufapp/app/utils/moeda.dart';
 class ComprovanteWhatsApp {
   ComprovanteWhatsApp._();
 
-  // Fixos por enquanto. Depois podem vir da configuração do negócio.
-  static const String nomeNegocio = 'TrufApp';
   static const String agradecimento = 'Obrigado pela preferência!';
+
+  /// Nome do negócio nos textos do WhatsApp (recibos, cobranças): o nome
+  /// da empresa de quem está logado; sem ele, "TrufApp".
+  static String get nomeNegocio {
+    final nome = ConfiguracaoCliente.to.nomeEmpresa.value.trim();
+    return nome.isEmpty ? 'TrufApp' : nome;
+  }
 
   static String texto(VendaRegistrada venda) {
     final f = Moeda.formatar;
+    final config = ConfiguracaoCliente.to;
+    final empresa = config.nomeEmpresa.value.trim();
+    final mostrarEmpresa = config.comprovanteMostrarEmpresa.value && empresa.isNotEmpty;
     final linhas = <String>[
-      '*$nomeNegocio · Comprovante*',
+      if (mostrarEmpresa) '*$empresa*',
+      '*Comprovante*',
       'Venda nº ${venda.id} · ${DataHora.formatar(venda.data)}',
       if (_linhaCliente(venda) case final cliente?) cliente,
       '',
@@ -72,8 +82,7 @@ class ComprovanteWhatsApp {
   /// (venda sem cliente, ou sem brinde cadastrado).
   static String? _linhaPontos(VendaRegistrada venda) {
     final config = ConfiguracaoCliente.to;
-    if (!config.fidelidadeAtiva.value ||
-        !config.comprovanteMostrarPontos.value) {
+    if (!config.fidelidadeAtiva.value || !config.comprovanteMostrarPontos.value) {
       return null;
     }
     final saldo = venda.saldoPontos;

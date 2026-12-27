@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:trufapp/app/core/models/produto_model.dart';
+import 'package:trufapp/app/services/auth/auth_controller.dart';
 
 class ProdutoService {
   final SupabaseClient _client = Supabase.instance.client;
@@ -65,7 +66,10 @@ class ProdutoService {
       final extensao = nomeArquivo.contains('.')
           ? nomeArquivo.split('.').last
           : 'jpg';
-      final caminho = '${DateTime.now().millisecondsSinceEpoch}.$extensao';
+      // Pasta da empresa: o banco só aceita fotos na pasta da própria empresa.
+      final idEmpresa = AuthController.to.perfil.value?.idEmpresa;
+      if (idEmpresa == null) throw Exception('empresa não identificada');
+      final caminho = '$idEmpresa/${DateTime.now().millisecondsSinceEpoch}.$extensao';
 
       await _client.storage
           .from(_bucket)

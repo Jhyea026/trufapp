@@ -56,7 +56,8 @@ class LoginPage extends StatelessWidget {
                                   children: [
                                     CustomTextField(
                                       controller: controller.loginController,
-                                      hintText: "Login",
+                                      // Entra só com e-mail.
+                                      hintText: "E-mail",
                                     ),
                                     CustomTextField(
                                       hintText: 'Senha',
