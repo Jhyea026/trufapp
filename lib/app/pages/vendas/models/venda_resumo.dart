@@ -6,7 +6,15 @@ enum LocalVenda { estabelecimento, mao }
 /// Uma venda do jeito que a lista precisa: uma linha da view
 /// "v_vendas_lista" do Supabase.
 class VendaResumo {
+  /// Código interno da venda no banco (usado para abrir a venda).
   final int id;
+
+  /// Número da venda dentro da empresa (1, 2, 3...).
+  final int? numero;
+
+  /// O número que aparece para as pessoas.
+  int get numeroExibir => numero ?? id;
+
   final DateTime criadoEm;
   final DateTime? pagoEm;
   final DateTime? canceladaEm;
@@ -37,6 +45,7 @@ class VendaResumo {
 
   const VendaResumo({
     required this.id,
+    this.numero,
     required this.criadoEm,
     required this.metodo,
     required this.pago,
@@ -60,6 +69,7 @@ class VendaResumo {
 
     return VendaResumo(
       id: (m['id'] as num).toInt(),
+      numero: (m['numero'] as num?)?.toInt(),
       criadoEm: data('criado_em')!,
       pagoEm: data('pago_em'),
       canceladaEm: data('cancelada_em'),
@@ -105,7 +115,7 @@ class VendaResumo {
     if (numeros.isNotEmpty && !temLetra) {
       // Só números (ex.: "37", "#37", "(11) 98765"): número da venda
       // ou pedaço do telefone.
-      if ('$id' == numeros) return true;
+      if ('$numeroExibir' == numeros) return true;
       final tel = (clienteTelefone ?? '').replaceAll(RegExp(r'\D'), '');
       if (numeros.length >= 3 && tel.contains(numeros)) return true;
       final ap = (clienteUnidade ?? '').replaceAll(RegExp(r'\D'), '');

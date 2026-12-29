@@ -197,7 +197,7 @@ class _CancelarVendaDialogoState extends State<CancelarVendaDialogo> {
           spacing: 12,
           children: [
             AppText(
-              text: 'Cancelar venda #${_d.venda.id}?',
+              text: 'Cancelar venda #${_d.venda.numeroExibir}?',
               fontSize: 19,
               fontWeight: AppFontsWeight.bold,
               color: AppColors.darkMocha240,

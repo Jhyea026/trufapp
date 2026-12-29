@@ -259,7 +259,8 @@ class _Topo extends StatelessWidget {
           ),
           Expanded(
             child: AppText(
-              text: 'Venda nº $idVenda',
+              // Enquanto carrega, ainda não sabe o número da empresa.
+              text: venda == null ? 'Venda' : 'Venda nº ${venda!.numeroExibir}',
               fontSize: 22,
               fontWeight: AppFontsWeight.bold,
               color: AppColors.darkMocha240,

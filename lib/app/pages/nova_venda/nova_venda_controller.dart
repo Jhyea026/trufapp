@@ -98,6 +98,13 @@ class NovaVendaController extends GetxController {
         desconto: desconto.value,
       );
 
+      // Número da venda dentro da empresa (quem dá é o banco). Se a
+      // consulta falhar, o comprovante mostra o código interno.
+      int? numero;
+      try {
+        numero = await _repository.buscarNumeroVenda(idVenda);
+      } catch (_) {}
+
       // Saldo de pontos já com os pontos desta venda (quem calcula é o
       // banco). Só com a fidelidade ativa e com cliente. Se a consulta
       // falhar, o comprovante só sai sem a linha de pontos.
@@ -108,7 +115,11 @@ class NovaVendaController extends GetxController {
         } catch (_) {}
       }
 
-      final venda = _montarVendaRegistrada(idVenda, saldoPontos: saldo);
+      final venda = _montarVendaRegistrada(
+        idVenda,
+        numero: numero,
+        saldoPontos: saldo,
+      );
 
       EventosVenda.to.avisar(); // ← nova linha: avisa que as vendas mudaram
 
@@ -151,12 +162,17 @@ class NovaVendaController extends GetxController {
   }
 
   /// Junta tudo o que o comprovante precisa, antes de a tela fechar.
-  VendaRegistrada _montarVendaRegistrada(int idVenda, {int? saldoPontos}) {
+  VendaRegistrada _montarVendaRegistrada(
+    int idVenda, {
+    int? numero,
+    int? saldoPontos,
+  }) {
     final forma = formaPagamento.value!;
     final tipo = tipoCartao.value;
 
     return VendaRegistrada(
       id: idVenda,
+      numero: numero,
       data: DateTime.now(),
       idCliente: clienteSelecionado.value?.id,
       cliente: clienteSelecionado.value?.nome,

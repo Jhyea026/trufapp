@@ -176,9 +176,21 @@ class NovaVendaRepository {
     return (resposta as num).toInt();
   }
 
+  /// Número da venda dentro da empresa (o banco dá ao gravar).
+  /// Nulo se não encontrar.
+  Future<int?> buscarNumeroVenda(int idVenda) async {
+    final linha = await _db
+        .from('venda')
+        .select('numero')
+        .eq('id', idVenda)
+        .maybeSingle();
+    return (linha?['numero'] as num?)?.toInt();
+  }
+
   /// Grava a venda pela função "registrar_venda" do banco, que também
   /// dá baixa no estoque, calcula os pontos e a taxa do cartão.
-  /// Devolve o número da venda.
+  /// Devolve o código interno da venda (o número que aparece para as
+  /// pessoas vem de [buscarNumeroVenda]).
   ///
   /// [itens]: {id do produto: quantidade}.
   /// [metodo]: 'pix', 'dinheiro', 'credito', 'debito' ou 'pendente'.

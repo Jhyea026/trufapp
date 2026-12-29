@@ -36,11 +36,13 @@ class ComprovanteWhatsApp {
     final f = Moeda.formatar;
     final config = ConfiguracaoCliente.to;
     final empresa = config.nomeEmpresa.value.trim();
-    final mostrarEmpresa = config.comprovanteMostrarEmpresa.value && empresa.isNotEmpty;
+    final mostrarEmpresa =
+        config.comprovanteMostrarEmpresa.value && empresa.isNotEmpty;
     final linhas = <String>[
-      if (mostrarEmpresa) '*$empresa*',
       '*Comprovante*',
-      'Venda nº ${venda.id} · ${DataHora.formatar(venda.data)}',
+      if (mostrarEmpresa) '*$empresa*',
+      '',
+      'Venda nº ${venda.numeroExibir} · ${DataHora.formatar(venda.data)}',
       if (_linhaCliente(venda) case final cliente?) cliente,
       '',
       for (final item in venda.itens)
@@ -82,7 +84,8 @@ class ComprovanteWhatsApp {
   /// (venda sem cliente, ou sem brinde cadastrado).
   static String? _linhaPontos(VendaRegistrada venda) {
     final config = ConfiguracaoCliente.to;
-    if (!config.fidelidadeAtiva.value || !config.comprovanteMostrarPontos.value) {
+    if (!config.fidelidadeAtiva.value ||
+        !config.comprovanteMostrarPontos.value) {
       return null;
     }
     final saldo = venda.saldoPontos;

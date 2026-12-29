@@ -15,7 +15,13 @@ class MovimentoEstoque {
   final double? custoUnitario;
   final String? usuario;
   final int? idVenda;
+
+  /// Número da venda dentro da empresa (o que aparece para as pessoas).
+  final int? numeroVenda;
   final int? idResgateBrinde;
+
+  /// Número da venda que aparece no extrato (sem ele, o código interno).
+  int? get vendaExibir => numeroVenda ?? idVenda;
 
   const MovimentoEstoque({
     required this.id,
@@ -28,6 +34,7 @@ class MovimentoEstoque {
     this.custoUnitario,
     this.usuario,
     this.idVenda,
+    this.numeroVenda,
     this.idResgateBrinde,
   });
 
@@ -42,6 +49,7 @@ class MovimentoEstoque {
         custoUnitario: (m['custo_unitario'] as num?)?.toDouble(),
         usuario: m['usuario'] as String?,
         idVenda: (m['id_venda'] as num?)?.toInt(),
+        numeroVenda: (m['numero_venda'] as num?)?.toInt(),
         idResgateBrinde: (m['id_resgate_brinde'] as num?)?.toInt(),
       );
 
@@ -50,8 +58,10 @@ class MovimentoEstoque {
     final base = switch (tipo) {
       'producao' => 'Produção',
       'entrada_compra' => 'Compra',
-      'venda' => idVenda == null ? 'Venda' : 'Venda #$idVenda',
-      'cancelamento_venda' => idVenda == null ? 'Venda cancelada' : 'Venda #$idVenda cancelada',
+      'venda' => vendaExibir == null ? 'Venda' : 'Venda #$vendaExibir',
+      'cancelamento_venda' => vendaExibir == null
+          ? 'Venda cancelada'
+          : 'Venda #$vendaExibir cancelada',
       'perda' => 'Perda',
       'ajuste' => 'Ajuste',
       'brinde' => 'Brinde',

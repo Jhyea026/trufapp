@@ -195,7 +195,7 @@ class _ReceberTudoPainelState extends State<ReceberTudoPainel> {
                 [
                   for (final v in receber)
                     ResumoLinha(
-                      '#${v.id} · ${DataHora.diaMes(v.criadoEm)}',
+                      '#${v.numeroExibir} · ${DataHora.diaMes(v.criadoEm)}',
                       f(v.total),
                     ),
                 ],
