@@ -66,7 +66,7 @@ class MarcarPagoPainel extends StatefulWidget {
         ),
         content: AppText(
           text:
-              'Quer enviar o comprovante da venda #${detalhe.venda.id} '
+              'Quer enviar o comprovante da venda #${detalhe.venda.numeroExibir} '
               'para ${detalhe.venda.cliente ?? 'o cliente'}?',
           fontSize: 15,
           color: AppColors.darkMocha150,
@@ -226,7 +226,7 @@ class _MarcarPagoPainelState extends State<MarcarPagoPainel> {
                 ),
                 AppText(
                   text: [
-                    'Venda #${_venda.id}',
+                    'Venda #${_venda.numeroExibir}',
                     _venda.titulo,
                     if (ap != null) ap,
                   ].join(' · '),

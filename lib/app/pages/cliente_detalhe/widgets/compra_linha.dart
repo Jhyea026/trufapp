@@ -54,7 +54,7 @@ class CompraLinha extends StatelessWidget {
               color: AppColors.darkMocha150,
             ),
             AppText(
-              text: '#${c.id}',
+              text: '#${c.numeroExibir}',
               fontSize: 14,
               fontWeight: AppFontsWeight.semiBold,
               color: corTexto,

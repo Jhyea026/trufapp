@@ -118,6 +118,7 @@ class VendaDetalhe {
   /// texto do WhatsApp da venda finalizada.
   VendaRegistrada paraComprovante() => VendaRegistrada(
     id: venda.id,
+    numero: venda.numero,
     data: venda.criadoEm,
     cliente: venda.cliente,
     unidadeCliente: venda.clienteUnidade,

@@ -459,7 +459,7 @@ class _BlocoAReceber extends StatelessWidget {
                         color: AppColors.darkMocha150,
                       ),
                       AppText(
-                        text: '#${v.id}',
+                        text: '#${v.numeroExibir}',
                         fontSize: 14,
                         fontWeight: AppFontsWeight.semiBold,
                         color: AppColors.darkMocha240,

@@ -3,7 +3,15 @@ import 'package:trufapp/app/pages/vendas/models/venda_resumo.dart';
 /// Uma compra do histórico do cliente: linha da função
 /// "vendas_do_cliente" do Supabase (inclui as da mão, opção B).
 class CompraCliente {
+  /// Código interno da venda no banco (usado para abrir a venda).
   final int id;
+
+  /// Número da venda dentro da empresa (1, 2, 3...).
+  final int? numero;
+
+  /// O número que aparece para as pessoas.
+  int get numeroExibir => numero ?? id;
+
   final DateTime criadoEm;
   final DateTime? pagoEm;
   final DateTime? canceladaEm;
@@ -24,6 +32,7 @@ class CompraCliente {
 
   const CompraCliente({
     required this.id,
+    this.numero,
     required this.criadoEm,
     required this.metodo,
     required this.pago,
@@ -42,6 +51,7 @@ class CompraCliente {
 
     return CompraCliente(
       id: (m['id'] as num).toInt(),
+      numero: (m['numero'] as num?)?.toInt(),
       criadoEm: data('criado_em')!,
       pagoEm: data('pago_em'),
       canceladaEm: data('cancelada_em'),

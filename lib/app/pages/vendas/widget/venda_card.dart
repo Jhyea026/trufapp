@@ -62,7 +62,7 @@ class VendaCard extends StatelessWidget {
               Row(
                 spacing: 8,
                 children: [
-                  AppSelo(texto: '#${venda.id}', apagado: cancelada),
+                  AppSelo(texto: '#${venda.numeroExibir}', apagado: cancelada),
                   Expanded(
                     child: Row(
                       children: [

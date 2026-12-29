@@ -16,8 +16,15 @@ class ItemRegistrado {
 /// Venda que acabou de ser gravada no banco.
 /// Guarda o que o comprovante (tela de venda finalizada) precisa mostrar.
 class VendaRegistrada {
-  /// Número da venda no banco.
+  /// Código interno da venda no banco (usado para abrir a venda).
   final int id;
+
+  /// Número da venda dentro da empresa (1, 2, 3...), o que aparece para
+  /// as pessoas. Nulo se não deu para buscar: aí mostra o [id].
+  final int? numero;
+
+  /// O número que aparece na tela e no comprovante.
+  int get numeroExibir => numero ?? id;
   final DateTime data;
 
   /// Nome do cliente. Nulo = venda sem cliente.
@@ -60,6 +67,7 @@ class VendaRegistrada {
 
   const VendaRegistrada({
     required this.id,
+    this.numero,
     required this.data,
     required this.cliente,
     this.unidadeCliente,

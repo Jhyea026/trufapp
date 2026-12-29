@@ -104,7 +104,7 @@ class VendaFinalizadaPage extends StatelessWidget {
 
     return [
       [
-        ResumoLinha('Venda nº', '${venda.id}'),
+        ResumoLinha('Venda nº', '${venda.numeroExibir}'),
         ResumoLinha('Data', DataHora.formatar(venda.data)),
         ResumoLinha('Cliente', venda.cliente ?? 'Sem cliente'),
         ResumoLinha('Saiu de', venda.local),

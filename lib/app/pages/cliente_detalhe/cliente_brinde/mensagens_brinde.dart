@@ -21,6 +21,7 @@ class MensagensCliente {
     return [
       'Olá, ${_primeiroNome(nomeCliente)}! Tudo bem? 😊',
       'Passando para lembrar das compras em aberto:',
+      '',
       for (final v in abertas)
         '• ${DataHora.diaMes(v.criadoEm)} · ${Moeda.formatar(v.total)}',
       '*Total: ${Moeda.formatar(total)}*',
