@@ -49,8 +49,10 @@ class _LoginPageState extends State<LoginPage> {
                       padding: EdgeInsets.fromLTRB(10, 0, 10, teclado),
                       child: ConstrainedBox(
                         constraints: BoxConstraints(
-                          minHeight: (constraints.maxHeight - teclado)
-                              .clamp(0, double.infinity),
+                          minHeight: (constraints.maxHeight - teclado).clamp(
+                            0,
+                            double.infinity,
+                          ),
                         ),
                         child: IntrinsicHeight(
                           child: Column(
@@ -134,7 +136,7 @@ class _LoginPageState extends State<LoginPage> {
                               // Só o administrador cria contas (Configurações →
                               // Usuários).
                               AppText(
-                                text: 'Não tem acesso? Fale com o administrador.',
+                                text: 'Não tem acesso? Fale com o suporte.',
                                 color: AppColors.darkMocha240,
                                 fontSize: 14,
                               ),
