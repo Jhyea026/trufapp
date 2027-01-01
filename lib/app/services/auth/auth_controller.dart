@@ -26,6 +26,14 @@ class AuthController extends GetxController {
   static const _avisoSuspenso =
       'O acesso desta empresa está suspenso. Entre em contato com o suporte.';
 
+  /// Conta sem perfil (ex.: conta do Venduxx Painel) não usa o App.
+  static const _avisoSemPerfil =
+      'Esta conta não tem acesso ao App. Use a conta do seu estabelecimento.';
+
+  /// true quando a última leitura do perfil achou a conta SEM perfil
+  /// (diferente de "sem conexão", que também devolve nulo).
+  bool _contaSemPerfil = false;
+
   StreamSubscription<AuthState>? _authSubscription;
 
   bool get isAuthenticated => user.value != null;
@@ -57,7 +65,10 @@ class AuthController extends GetxController {
   /// enquanto a pessoa usava o app, tira ela do app.
   Future<void> carregarPerfil() async {
     final p = await _lerPerfil();
-    if (p == null) return;
+    if (p == null) {
+      if (_contaSemPerfil) await _sairComAviso(_avisoSemPerfil);
+      return;
+    }
     final motivo = p.motivoSemAcesso;
     if (motivo != null) {
       await _sairComAviso(motivo);
@@ -71,6 +82,10 @@ class AuthController extends GetxController {
     // Nada da conta anterior fica na memória (configurações, vendas).
     _limparSessao();
     final p = await _lerPerfil();
+    if (p == null && _contaSemPerfil) {
+      await _sairComAviso(_avisoSemPerfil);
+      return;
+    }
     if (p == null) {
       // Não conseguiu ler o perfil (ex.: sem conexão): segue para a Home;
       // o banco continua barrando quem não pode.
@@ -96,7 +111,10 @@ class AuthController extends GetxController {
 
   Future<void> _conferirAcesso() async {
     final p = await _lerPerfil();
-    if (p == null) return;
+    if (p == null) {
+      if (_contaSemPerfil) await _sairComAviso(_avisoSemPerfil);
+      return;
+    }
     if (p.motivoSemAcesso != null) {
       await _sairComAviso(p.motivoSemAcesso!);
     } else if (await _empresaSuspensa()) {
@@ -109,6 +127,7 @@ class AuthController extends GetxController {
   }
 
   Future<PerfilUsuario?> _lerPerfil() async {
+    _contaSemPerfil = false;
     final id = _db.auth.currentUser?.id;
     if (id == null) {
       perfil.value = null;
@@ -123,7 +142,12 @@ class AuthController extends GetxController {
           )
           .eq('id', id)
           .maybeSingle();
-      if (linha == null) return null;
+      if (linha == null) {
+        // Logado, conexão ok, mas sem perfil: conta que não é do App.
+        _contaSemPerfil = true;
+        perfil.value = null;
+        return null;
+      }
       final p = PerfilUsuario.fromMap(linha);
       perfil.value = p;
       // Nome da empresa (o banco só devolve a da própria pessoa).
