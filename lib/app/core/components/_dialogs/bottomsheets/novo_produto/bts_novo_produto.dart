@@ -55,189 +55,234 @@ class BtsNovoProduto extends StatelessWidget {
           );
         }
 
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // CABEÇALHO
-              Row(
-                children: [
-                  Expanded(
-                    child: AppText(
-                      text: editaProduto == true ? 'Editar produto' : 'Novo produto',
-                      color: AppColors.darkMocha240,
-                      fontSize: 20,
-                      fontWeight: AppFontsWeight.bold,
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () => Get.back(),
-                    icon: const Icon(LucideIcons.x, color: AppColors.darkMocha240),
-                  ),
-                ],
+        // ── blocos do formulário (os mesmos no celular e no desktop) ──
+        final cabecalho = Row(
+          children: [
+            Expanded(
+              child: AppText(
+                text: editaProduto == true ? 'Editar produto' : 'Novo produto',
+                color: AppColors.darkMocha240,
+                fontSize: 20,
+                fontWeight: AppFontsWeight.bold,
               ),
-              const SizedBox(height: 8),
+            ),
+            IconButton(
+              onPressed: () => Get.back(),
+              icon: const Icon(LucideIcons.x, color: AppColors.darkMocha240),
+            ),
+          ],
+        );
 
-              // FOTO pequena com "Trocar foto" ao lado
-              ImagePickerField(
-                compacto: true,
-                imagemUrlAtual: c.imagemUrlAtual,
-                onImagemSelecionada: (bytes, nomeArquivo) {
-                  c.definirImagem(bytes, nomeArquivo);
-                },
-              ),
-              const SizedBox(height: 16),
+        // FOTO pequena com "Trocar foto" ao lado
+        final foto = ImagePickerField(
+          compacto: true,
+          imagemUrlAtual: c.imagemUrlAtual,
+          onImagemSelecionada: (bytes, nomeArquivo) {
+            c.definirImagem(bytes, nomeArquivo);
+          },
+        );
 
-              // NOME E SABOR
-              const _Rotulo('Nome'),
-              _Campo(controller: c.nomeController, dica: 'Trufa, Empada...'),
-              const SizedBox(height: 12),
-              const _Rotulo('Sabor'),
-              _Campo(controller: c.saborController, dica: 'Maracujá, Frango...'),
-              const SizedBox(height: 12),
-
-              // CATEGORIA (dropdown que abre embaixo)
-              const _Rotulo('Categoria'),
-              Obx(() {
-                // lê tudo que muda a lista, para o Obx redesenhar
-                c.carregandoCategorias.value;
-                c.categorias.length;
-                return _Categoria(controller: c, aberta: c.categoriaAberta.value);
-              }),
-              const SizedBox(height: 12),
-
-              // PESO E PREÇO
-              Row(
-                spacing: 12,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const _Rotulo('Peso (g)'),
-                        _Campo(
-                          controller: c.pesoController,
-                          dica: '0',
-                          teclado: const TextInputType.numberWithOptions(decimal: true),
-                        ),
-                      ],
-                    ),
+        // NOME, SABOR, CATEGORIA, PESO E PREÇO
+        final dados = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const _Rotulo('Nome'),
+            _Campo(controller: c.nomeController, dica: 'Trufa, Empada...'),
+            const SizedBox(height: 12),
+            const _Rotulo('Sabor'),
+            _Campo(controller: c.saborController, dica: 'Maracujá, Frango...'),
+            const SizedBox(height: 12),
+            // CATEGORIA (dropdown que abre embaixo)
+            const _Rotulo('Categoria'),
+            Obx(() {
+              // lê tudo que muda a lista, para o Obx redesenhar
+              c.carregandoCategorias.value;
+              c.categorias.length;
+              return _Categoria(controller: c, aberta: c.categoriaAberta.value);
+            }),
+            const SizedBox(height: 12),
+            Row(
+              spacing: 12,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const _Rotulo('Peso (g)'),
+                      _Campo(
+                        controller: c.pesoController,
+                        dica: '0',
+                        teclado: const TextInputType.numberWithOptions(decimal: true),
+                      ),
+                    ],
                   ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const _Rotulo('Preço'),
-                        _Campo(
-                          controller: c.precoController,
-                          dica: '0,00',
-                          prefixo: 'R\$ ',
-                          teclado: const TextInputType.numberWithOptions(decimal: true),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-
-              // ORIGEM
-              const _Rotulo('Origem'),
-              Obx(
-                () => AppSegmentos<OrigemProduto>(
-                  opcoes: const [
-                    Segmento(OrigemProduto.fabricado, 'Fabricado'),
-                    Segmento(OrigemProduto.comprado, 'Comprado'),
-                  ],
-                  atual: c.origem.value,
-                  onSelecionar: (o) => c.origem.value = o,
                 ),
-              ),
-              const SizedBox(height: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const _Rotulo('Preço'),
+                      _Campo(
+                        controller: c.precoController,
+                        dica: '0,00',
+                        prefixo: 'R\$ ',
+                        teclado: const TextInputType.numberWithOptions(decimal: true),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        );
 
-              // CUSTO (só leitura)
-              Obx(
-                () => _Quadro(
+        // ORIGEM, CUSTO, PONTOS, BRINDE E ATIVO
+        final regras = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const _Rotulo('Origem'),
+            Obx(
+              () => AppSegmentos<OrigemProduto>(
+                opcoes: const [
+                  Segmento(OrigemProduto.fabricado, 'Fabricado'),
+                  Segmento(OrigemProduto.comprado, 'Comprado'),
+                ],
+                atual: c.origem.value,
+                onSelecionar: (o) => c.origem.value = o,
+              ),
+            ),
+            const SizedBox(height: 8),
+            // CUSTO (só leitura)
+            Obx(
+              () => _Quadro(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: AppText(
+                          text: c.origem.value == OrigemProduto.comprado
+                              ? 'Custo médio das compras'
+                              : 'Custo (estrutura de custo)',
+                          fontSize: 13,
+                          color: AppColors.darkMocha150,
+                        ),
+                      ),
+                      AppText(
+                        text: c.custo == null ? '—' : Moeda.formatar(c.custo!),
+                        fontSize: 15,
+                        fontWeight: AppFontsWeight.semiBold,
+                        color: AppColors.darkMocha240,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Obx(
+              () => _Quadro(
+                children: [
+                  _Chave(
+                    texto: 'Conta pontos',
+                    valor: c.contaPontos.value,
+                    onChanged: (v) => c.contaPontos.value = v,
+                  ),
+                  if (c.contaPontos.value)
+                    _SubCampo(
+                      titulo: 'Pontos por item',
+                      dica: 'Vazio = padrão (1)',
+                      placeholder: '1',
+                      controller: c.pontosGanhosController,
+                    ),
+                  _Chave(
+                    texto: 'Vale como brinde',
+                    valor: c.valeBrinde.value,
+                    onChanged: (v) => c.valeBrinde.value = v,
+                  ),
+                  if (c.valeBrinde.value)
+                    _SubCampo(
+                      titulo: 'Meta',
+                      dica: 'Pontos para trocar',
+                      placeholder: '10',
+                      controller: c.metaBrindeController,
+                    ),
+                  _Chave(
+                    texto: 'Ativo',
+                    valor: c.ativo.value,
+                    onChanged: (v) => c.ativo.value = v,
+                  ),
+                  if (!c.ativo.value)
+                    AppText(
+                      text: 'Inativo não aparece na Nova venda nem nos brindes',
+                      fontSize: 12,
+                      color: AppColors.darkMocha150,
+                    ),
+                ],
+              ),
+            ),
+          ],
+        );
+
+        final salvar = Obx(
+          () => BotaoPrimario(
+            texto: 'Salvar',
+            expandir: true,
+            carregando: c.carregando.value,
+            onPressed: c.carregando.value ? null : c.salvarComValidacao,
+          ),
+        );
+
+        return LayoutBuilder(
+          builder: (context, cx) {
+            // Janela larga (desktop): duas colunas. Celular: uma coluna.
+            final duasColunas = cx.maxWidth >= 700;
+
+            if (duasColunas) {
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    cabecalho,
+                    const SizedBox(height: 8),
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 24,
                       children: [
                         Expanded(
-                          child: AppText(
-                            text: c.origem.value == OrigemProduto.comprado
-                                ? 'Custo médio das compras'
-                                : 'Custo (estrutura de custo)',
-                            fontSize: 13,
-                            color: AppColors.darkMocha150,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [foto, const SizedBox(height: 12), dados],
                           ),
                         ),
-                        AppText(
-                          text: c.custo == null ? '—' : Moeda.formatar(c.custo!),
-                          fontSize: 15,
-                          fontWeight: AppFontsWeight.semiBold,
-                          color: AppColors.darkMocha240,
-                        ),
+                        Expanded(child: regras),
                       ],
                     ),
+                    const SizedBox(height: 20),
+                    salvar,
                   ],
                 ),
-              ),
-              const SizedBox(height: 12),
+              );
+            }
 
-              // PONTOS, BRINDE E ATIVO
-              Obx(
-                () => _Quadro(
-                  children: [
-                    _Chave(
-                      texto: 'Conta pontos',
-                      valor: c.contaPontos.value,
-                      onChanged: (v) => c.contaPontos.value = v,
-                    ),
-                    if (c.contaPontos.value)
-                      _SubCampo(
-                        titulo: 'Pontos por item',
-                        dica: 'Vazio = padrão (1)',
-                        placeholder: '1',
-                        controller: c.pontosGanhosController,
-                      ),
-                    _Chave(
-                      texto: 'Vale como brinde',
-                      valor: c.valeBrinde.value,
-                      onChanged: (v) => c.valeBrinde.value = v,
-                    ),
-                    if (c.valeBrinde.value)
-                      _SubCampo(
-                        titulo: 'Meta',
-                        dica: 'Pontos para trocar',
-                        placeholder: '10',
-                        controller: c.metaBrindeController,
-                      ),
-                    _Chave(
-                      texto: 'Ativo',
-                      valor: c.ativo.value,
-                      onChanged: (v) => c.ativo.value = v,
-                    ),
-                    if (!c.ativo.value)
-                      AppText(
-                        text: 'Inativo não aparece na Nova venda nem nos brindes',
-                        fontSize: 12,
-                        color: AppColors.darkMocha150,
-                      ),
-                  ],
-                ),
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  cabecalho,
+                  const SizedBox(height: 8),
+                  foto,
+                  const SizedBox(height: 16),
+                  dados,
+                  const SizedBox(height: 16),
+                  regras,
+                  const SizedBox(height: 20),
+                  salvar,
+                ],
               ),
-              const SizedBox(height: 20),
-
-              Obx(
-                () => BotaoPrimario(
-                  texto: 'Salvar',
-                  expandir: true,
-                  carregando: c.carregando.value,
-                  onPressed: c.carregando.value ? null : c.salvarComValidacao,
-                ),
-              ),
-            ],
-          ),
+            );
+          },
         );
       },
     );

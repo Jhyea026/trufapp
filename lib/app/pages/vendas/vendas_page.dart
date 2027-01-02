@@ -110,24 +110,44 @@ class VendasPage extends StatelessWidget {
             );
           }),
 
-          // Busca
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-            child: AppCampoBusca(
-              hintText: 'Buscar cliente, produto ou nº',
-              controller: controller.buscaController,
-            ),
-          ),
-
-          // Filtro de pagamento
-          Obx(
-            () => AppChipsFiltro<FiltroPagamento>(
-              itens: FiltroPagamento.values,
-              selecionado: controller.filtro.value,
-              rotulo: (f) => f.rotulo,
-              onSelecionar: controller.selecionarFiltro,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-            ),
+          // Busca + filtro de pagamento. Desktop: na mesma linha.
+          LayoutBuilder(
+            builder: (context, cx) {
+              final busca = AppCampoBusca(
+                hintText: 'Buscar cliente, produto ou nº',
+                controller: controller.buscaController,
+              );
+              Widget filtros(EdgeInsets padding) => Obx(
+                () => AppChipsFiltro<FiltroPagamento>(
+                  itens: FiltroPagamento.values,
+                  selecionado: controller.filtro.value,
+                  rotulo: (f) => f.rotulo,
+                  onSelecionar: controller.selecionarFiltro,
+                  padding: padding,
+                ),
+              );
+              if (cx.maxWidth >= 860) {
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+                  child: Row(
+                    spacing: 12,
+                    children: [
+                      SizedBox(width: 380, child: busca),
+                      Expanded(child: filtros(EdgeInsets.zero)),
+                    ],
+                  ),
+                );
+              }
+              return Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+                    child: busca,
+                  ),
+                  filtros(const EdgeInsets.symmetric(horizontal: 16)),
+                ],
+              );
+            },
           ),
 
           // Lista
@@ -158,12 +178,23 @@ class VendasPage extends StatelessWidget {
 
             return Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-              child: Column(
+              child: LayoutBuilder(
+                builder: (context, cx) {
+                  // Desktop: vendas de cada dia em 2 colunas.
+                  final colunas = cx.maxWidth >= 860 ? 2 : 1;
+                  final larguraCard = colunas == 1
+                      ? cx.maxWidth
+                      : (cx.maxWidth - 10) / 2;
+                  return Column(
                 children: [
                   for (final grupo in grupos) ...[
                     _CabecalhoDia(dia: grupo.dia, total: grupo.total),
+                    Wrap(
+                      spacing: 10,
+                      children: [
                     for (final venda in grupo.vendas)
-                      Padding(
+                      Container(
+                        width: larguraCard,
                         padding: const EdgeInsets.only(bottom: 8),
                         child: VendaCard(
                           venda: venda,
@@ -182,8 +213,12 @@ class VendasPage extends StatelessWidget {
                           onMarcarPago: () => controller.marcarComoPago(venda),
                         ),
                       ),
+                      ],
+                    ),
                   ],
                 ],
+                  );
+                },
               ),
             );
           }),

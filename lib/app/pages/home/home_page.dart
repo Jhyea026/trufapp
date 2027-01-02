@@ -247,100 +247,302 @@ class HomePage extends StatelessWidget {
     );
   }
 
+  /// Desktop e tablet (≥ 600): menu lateral à esquerda e conteúdo à direita.
+  /// Com 1000 px ou mais o menu mostra os nomes; abaixo disso, só os ícones.
+  /// Nova venda fica em destaque no topo do menu; Configurações vira item.
   Widget _buildDesktop(bool isConfig, HomeController homeController) {
     return Scaffold(
-      body: Stack(
-        children: [
-          if (!isConfig)
-            Container(
-              margin: EdgeInsets.only(left: 102, top: 12, right: 12),
-              padding: EdgeInsets.symmetric(vertical: 12, horizontal: 24),
-              decoration: BoxDecoration(
-                color: AppColors.darkMocha410,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Row(
-                children: [
-                  const _AvatarTopo(),
-                  const Spacer(),
-                  Row(
-                    spacing: 24,
-                    children: [
-                      InkWell(
-                        onTap: homeController.mudarAmbiente,
-                        child: const Icon(
-                          LucideIcons.arrow_right_left,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          Align(
-            alignment: Alignment.topLeft,
-            child: Container(
-              height: Get.height,
-              width: 80,
-              margin: EdgeInsets.only(left: 12, top: 12, bottom: 12),
-              decoration: BoxDecoration(
-                color: AppColors.darkMocha410,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Column(
-                children: List.generate(homeController.itensMenu.length, (
-                  index,
-                ) {
-                  return Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: CustomIconButtonNavigation(
-                      onTap: () => homeController.mudarAbas(index),
-                      icone: homeController.itensMenu[index].icone,
-                      corIcone: homeController.abaSelecionada.value == index
-                          ? AppColors.darkMocha410
-                          : Colors.white,
-                      cor: homeController.abaSelecionada.value == index
-                          ? Colors.white
-                          : Colors.transparent,
-                    ),
-                  );
-                }),
-              ),
-            ),
-          ),
-          Row(
+      backgroundColor: AppColors.lightMocha10,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final compacto = constraints.maxWidth < 1000;
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              _MenuLateral(
+                homeController: homeController,
+                compacto: compacto,
+                chaveNovaVenda: _chaveNovaVenda,
+              ),
               Expanded(
                 child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 300),
                   switchInCurve: Curves.easeOut,
                   switchOutCurve: Curves.easeIn,
                   transitionBuilder: (child, animation) {
-                    // Fade + Scale (surgir)
                     return FadeTransition(
                       opacity: animation,
                       child: ScaleTransition(
-                        scale: Tween<double>(
-                          begin: 0.98,
-                          end: 1.0,
-                        ).animate(animation),
+                        scale: Tween<double>(begin: 0.98, end: 1.0).animate(animation),
                         child: child,
                       ),
                     );
                   },
-                  child: Container(
+                  // Conteúdo com largura máxima: não estica até a borda
+                  // em telas muito largas.
+                  child: Align(
                     key: ValueKey(homeController.abaSelecionada.value),
-                    padding: EdgeInsets.only(left: 90, top: isConfig ? 0 : 90),
-                    child: homeController
-                        .itensMenu[homeController.abaSelecionada.value]
-                        .tela,
+                    alignment: Alignment.topCenter,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1280),
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: homeController
+                            .itensMenu[homeController.abaSelecionada.value]
+                            .tela,
+                      ),
+                    ),
                   ),
                 ),
               ),
             ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Menu lateral do desktop: empresa, botão Nova venda, abas, Configurações
+/// e, no rodapé, a pessoa logada (toque abre Configurações).
+class _MenuLateral extends StatelessWidget {
+  final HomeController homeController;
+  final bool compacto;
+  final String chaveNovaVenda;
+
+  const _MenuLateral({
+    required this.homeController,
+    required this.compacto,
+    required this.chaveNovaVenda,
+  });
+
+  /// Nome de cada aba pela chave do HomeController.
+  static String _rotulo(String chave) {
+    const nomes = {
+      'inicio': 'Início',
+      'home': 'Início',
+      'dashboard': 'Início',
+      'vendas': 'Vendas',
+      'clientes': 'Clientes',
+      'produtos': 'Produtos',
+      'configuracoes': 'Configurações',
+    };
+    final n = nomes[chave];
+    if (n != null) return n;
+    if (chave.isEmpty) return chave;
+    return chave[0].toUpperCase() + chave.substring(1).replaceAll('_', ' ');
+  }
+
+  Future<void> _abrirConfiguracoes() async {
+    await Get.to(() => const ConfiguracoesPages());
+    AuthController.to.carregarPerfil();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final itens = homeController.itensMenu;
+    final largura = compacto ? 84.0 : 220.0;
+    final sessao = AuthController.to;
+
+    return Container(
+      width: largura,
+      margin: const EdgeInsets.fromLTRB(12, 12, 0, 12),
+      padding: EdgeInsets.symmetric(vertical: 16, horizontal: compacto ? 10 : 12),
+      decoration: BoxDecoration(
+        color: AppColors.darkMocha410,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Nome da empresa
+          if (!compacto)
+            Obx(
+              () => Padding(
+                padding: const EdgeInsets.fromLTRB(6, 0, 6, 14),
+                child: Text(
+                  sessao.nomeEmpresa.value ?? '',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          // Nova venda em destaque
+          _BotaoNovaVenda(compacto: compacto),
+          const SizedBox(height: 14),
+          for (var i = 0; i < itens.length; i++)
+            if (itens[i].chave != chaveNovaVenda)
+              _ItemMenu(
+                icone: itens[i].icone,
+                rotulo: _rotulo(itens[i].chave),
+                selecionado: homeController.abaSelecionada.value == i,
+                compacto: compacto,
+                onTap: () => homeController.mudarAbas(i),
+              ),
+          _ItemMenu(
+            icone: LucideIcons.settings,
+            rotulo: 'Configurações',
+            selecionado: false,
+            compacto: compacto,
+            onTap: _abrirConfiguracoes,
           ),
+          const Spacer(),
+          // Pessoa logada
+          Obx(() {
+            final p = sessao.perfil.value;
+            final avatar = AvatarUsuario(
+              nome: p?.nome ?? '',
+              fotoUrl: p?.fotoUrl,
+              tamanho: compacto ? 44 : 40,
+              corFundo: AppColors.darkMocha460,
+            );
+            return Tooltip(
+              message: compacto ? (p?.nome ?? '') : '',
+              child: InkWell(
+                borderRadius: BorderRadius.circular(10),
+                onTap: _abrirConfiguracoes,
+                child: Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: compacto
+                      ? Center(child: avatar)
+                      : Row(
+                          spacing: 10,
+                          children: [
+                            avatar,
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    p?.nome ?? '',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  Text(
+                                    (p?.isAdmin ?? false) ? 'Admin' : 'Operador',
+                                    style: TextStyle(
+                                      color: Colors.white.withValues(alpha: 0.75),
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                ),
+              ),
+            );
+          }),
         ],
+      ),
+    );
+  }
+}
+
+class _BotaoNovaVenda extends StatelessWidget {
+  final bool compacto;
+  const _BotaoNovaVenda({required this.compacto});
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: compacto ? 'Nova venda' : '',
+      child: Material(
+        color: AppColors.lightMocha10,
+        borderRadius: BorderRadius.circular(10),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: () => Get.to(() => const NovaVendaPage()),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: 8,
+              children: [
+                const Icon(LucideIcons.plus, color: AppColors.darkMocha410, size: 20),
+                if (!compacto)
+                  const Text(
+                    'Nova venda',
+                    style: TextStyle(
+                      color: AppColors.darkMocha410,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ItemMenu extends StatelessWidget {
+  final IconData icone;
+  final String rotulo;
+  final bool selecionado;
+  final bool compacto;
+  final VoidCallback onTap;
+
+  const _ItemMenu({
+    required this.icone,
+    required this.rotulo,
+    required this.selecionado,
+    required this.compacto,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final cor = selecionado ? AppColors.darkMocha410 : Colors.white;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Tooltip(
+        message: compacto ? rotulo : '',
+        child: Material(
+          color: selecionado ? Colors.white : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: selecionado ? null : onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 12),
+              child: Row(
+                mainAxisAlignment:
+                    compacto ? MainAxisAlignment.center : MainAxisAlignment.start,
+                spacing: 12,
+                children: [
+                  Icon(icone, color: cor, size: 20),
+                  if (!compacto)
+                    Expanded(
+                      child: Text(
+                        rotulo,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: cor,
+                          fontSize: 14,
+                          fontWeight: selecionado ? FontWeight.w700 : FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:trufapp/app/core/components/_dialogs/_defaults/cards/card_bottom_sheet.dart';
+import 'package:trufapp/app/core/components/_dialogs/_defaults/cards/card_modal.dart';
 
 class BottomSheetPadrao extends StatelessWidget {
   final Widget filho;
@@ -21,11 +22,16 @@ class BottomSheetPadrao extends StatelessWidget {
       hoverColor: Colors.transparent,
       borderRadius: BorderRadius.circular(10),
       onTap: () {
-        Get.bottomSheet(
-          CardBottomSheet(filho: bottomSheet),
-          backgroundColor: Colors.transparent,
-          isScrollControlled: true,
-        );
+        // Celular: sobe de baixo. Tela larga: janela no meio.
+        if (Get.width > 600) {
+          Get.dialog(CardModal(filho: bottomSheet));
+        } else {
+          Get.bottomSheet(
+            CardBottomSheet(filho: bottomSheet),
+            backgroundColor: Colors.transparent,
+            isScrollControlled: true,
+          );
+        }
       },
       child: Padding(padding: const EdgeInsets.all(4), child: filho),
     );

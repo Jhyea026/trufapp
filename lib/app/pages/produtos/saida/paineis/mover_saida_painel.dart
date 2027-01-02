@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:trufapp/app/core/components/abrir_painel.dart';
 import 'package:trufapp/app/core/components/_dialogs/bottomsheets/novo_produto/produto_service.dart';
 import 'package:trufapp/app/core/components/app_estado_lista.dart';
 import 'package:trufapp/app/core/components/app_segmentos.dart';
@@ -33,13 +34,8 @@ class MoverSaidaPainel extends StatefulWidget {
   });
 
   static Future<bool> abrir(List<ItemSaida> naMao, {DirecaoSaida inicial = DirecaoSaida.buscar}) async {
-    final r = await Get.bottomSheet<bool>(
+    final r = await abrirPainel<bool>(
       MoverSaidaPainel(naMao: naMao, inicial: inicial),
-      isScrollControlled: true,
-      backgroundColor: AppColors.lightMocha10,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
     );
     return r ?? false;
   }
@@ -136,6 +132,7 @@ class _MoverSaidaPainelState extends State<MoverSaidaPainel> {
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 10,
               children: [
+                if (!PainelAberto.emJanela(context))
                 Center(
                   child: Container(
                     width: 36,

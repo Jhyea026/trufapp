@@ -73,22 +73,21 @@ class AppText extends StatelessWidget {
   }
 }
 
+/// Tamanho da fonte conforme a largura da tela.
+/// Celular: 0.9 (como sempre foi). Tablet e desktop: tamanho normal (1.0).
+/// Antes o desktop multiplicava por 1.5 e o tablet por 1.2, o que deixava
+/// tudo gigante no computador.
 class FonteResponsiva {
   final double tamanhoFonte;
 
   const FonteResponsiva({required this.tamanhoFonte});
 
   double get(BuildContext context) {
-    final largura = MediaQuery.of(context).size.width;
-
-    if (largura >= 1200) {
-      // Desktop
-      return (tamanhoFonte * 1.5);
-    }
+    final largura = MediaQuery.sizeOf(context).width;
 
     if (largura >= 768) {
-      // tablet
-      return (tamanhoFonte * 1.2);
+      // tablet e desktop
+      return tamanhoFonte;
     }
 
     return (tamanhoFonte * 0.9);

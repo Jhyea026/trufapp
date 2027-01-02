@@ -69,11 +69,18 @@ class _ClienteDetalhePageState extends State<ClienteDetalhePage> {
     return Scaffold(
       backgroundColor: AppColors.lightMocha10,
       body: SafeArea(
-        child: Column(
-          children: [
-            _Topo(onVoltar: () => Get.back(), onEditar: controller.editar),
-            Expanded(child: Obx(_corpo)),
-          ],
+        // Desktop: conteúdo centralizado com no máximo 900 px.
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 900),
+            child: Column(
+              children: [
+                _Topo(onVoltar: () => Get.back(), onEditar: controller.editar),
+                Expanded(child: Obx(_corpo)),
+              ],
+            ),
+          ),
         ),
       ),
     );

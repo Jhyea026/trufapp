@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:get/get.dart';
+import 'package:trufapp/app/core/components/abrir_painel.dart';
 import 'package:trufapp/app/core/components/apptext.dart';
 import 'package:trufapp/app/core/theme/app_colors.dart';
 import 'package:trufapp/app/core/theme/app_fonts_weight.dart';
@@ -139,13 +140,8 @@ class SeletorPais extends StatefulWidget {
   final Pais atual;
   const SeletorPais({super.key, required this.atual});
 
-  static Future<Pais?> abrir(Pais atual) => Get.bottomSheet<Pais>(
+  static Future<Pais?> abrir(Pais atual) => abrirPainel<Pais>(
         SeletorPais(atual: atual),
-        isScrollControlled: true,
-        backgroundColor: AppColors.lightMocha10,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        ),
       );
 
   @override
@@ -170,6 +166,7 @@ class _SeletorPaisState extends State<SeletorPais> {
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 10,
             children: [
+              if (!PainelAberto.emJanela(context))
               Center(
                 child: Container(
                   width: 36,

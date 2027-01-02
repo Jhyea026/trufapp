@@ -76,7 +76,12 @@ class _VendaDetalhePageState extends State<VendaDetalhePage> {
     return Scaffold(
       backgroundColor: AppColors.lightMocha10,
       body: SafeArea(
-        child: Obx(() {
+        // Desktop: conteúdo centralizado com no máximo 900 px.
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 900),
+            child: Obx(() {
           final d = controller.detalhe.value;
           return Column(
             children: [
@@ -89,6 +94,8 @@ class _VendaDetalhePageState extends State<VendaDetalhePage> {
             ],
           );
         }),
+          ),
+        ),
       ),
     );
   }
