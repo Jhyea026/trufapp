@@ -1,13 +1,11 @@
 import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-
 import 'package:trufapp/app/core/models/categoria_model.dart';
 import 'package:trufapp/app/core/models/produto_model.dart';
 import 'package:trufapp/app/pages/produtos/produtos_controller.dart';
 import 'package:trufapp/app/services/categoria_service.dart';
-import 'produto_service.dart';
+import 'package:trufapp/app/services/produto_service.dart';
 
 /// Cadastro e edição de produto.
 ///
@@ -35,9 +33,13 @@ class NovoProdutoController extends GetxController {
   final RxBool carregandoCategorias = false.obs;
 
   final nomeController = TextEditingController();
-  final saborController = TextEditingController();
-  final pesoController = TextEditingController();
+  final descricaoController = TextEditingController();
+  final medidaController = TextEditingController();
+  final codigoController = TextEditingController();
   final precoController = TextEditingController();
+
+  /// Unidade da medida (mg, g, kg, ml, L, mm, cm, m, un). Nula = sem medida.
+  final RxnString medidaUnidade = RxnString();
 
   /// Pontos por item (vazio = padrão do negócio). Só com "Conta pontos".
   final pontosGanhosController = TextEditingController();
@@ -107,13 +109,20 @@ class NovoProdutoController extends GetxController {
     try {
       carregandoProduto.value = true;
 
-      final produto = await _produtoService.buscarProdutoPorId(idProdutoEdicao!);
+      final produto = await _produtoService.buscarProdutoPorId(
+        idProdutoEdicao!,
+      );
 
       nomeController.text = produto.nome;
-      saborController.text = produto.sabor ?? '';
-      pesoController.text = produto.pesoG != null ? _numero(produto.pesoG!) : '';
-      precoController.text =
-          produto.preco.toStringAsFixed(2).replaceAll('.', ',');
+      descricaoController.text = produto.descricao ?? '';
+      medidaController.text = produto.medidaValor != null
+          ? _numero(produto.medidaValor!)
+          : '';
+      medidaUnidade.value = produto.medidaUnidade;
+      codigoController.text = produto.codigo ?? '';
+      precoController.text = produto.preco
+          .toStringAsFixed(2)
+          .replaceAll('.', ',');
       categoriaSelecionada = produto.idCategoria;
       imagemUrlAtual = produto.imagemUrl;
 
@@ -123,12 +132,14 @@ class NovoProdutoController extends GetxController {
 
       // pontos_ganhos: 0 = não pontua; nulo = padrão; n = próprio
       contaPontos.value = produto.pontosGanhos != 0;
-      pontosGanhosController.text =
-          (produto.pontosGanhos ?? 0) > 0 ? '${produto.pontosGanhos}' : '';
+      pontosGanhosController.text = (produto.pontosGanhos ?? 0) > 0
+          ? '${produto.pontosGanhos}'
+          : '';
 
       valeBrinde.value = produto.pontosResgate != null;
-      metaBrindeController.text =
-          produto.pontosResgate != null ? '${produto.pontosResgate}' : '';
+      metaBrindeController.text = produto.pontosResgate != null
+          ? '${produto.pontosResgate}'
+          : '';
 
       update();
     } catch (e) {
@@ -143,8 +154,24 @@ class NovoProdutoController extends GetxController {
     }
   }
 
-  static String _numero(double v) =>
-      v == v.roundToDouble() ? v.toInt().toString() : v.toString().replaceAll('.', ',');
+  /// Medida é opcional: só vale com número maior que zero E unidade
+  /// escolhida. Vazio, zero ou unidade em branco = produto sem medida.
+  double? get _medidaValor {
+    final v = double.tryParse(
+      medidaController.text.trim().replaceAll(',', '.'),
+    );
+    if (v == null || v <= 0 || medidaUnidade.value == null) return null;
+    return v;
+  }
+
+  static String? _textoOuNulo(String t) {
+    final v = t.trim();
+    return v.isEmpty ? null : v;
+  }
+
+  static String _numero(double v) => v == v.roundToDouble()
+      ? v.toInt().toString()
+      : v.toString().replaceAll('.', ',');
 
   void definirImagem(Uint8List? bytes, String? nomeArquivo) {
     imagemProduto.value = bytes;
@@ -169,7 +196,8 @@ class NovoProdutoController extends GetxController {
     }
     if (contaPontos.value && pontosGanhosController.text.trim().isNotEmpty) {
       final p = int.tryParse(pontosGanhosController.text.trim());
-      if (p == null || p <= 0) erros.add('Pontos por item: use um número maior que zero');
+      if (p == null || p <= 0)
+        erros.add('Pontos por item: use um número maior que zero');
     }
     if (valeBrinde.value) {
       final m = int.tryParse(metaBrindeController.text.trim());
@@ -224,18 +252,19 @@ class NovoProdutoController extends GetxController {
       await _produtoService.salvarProduto(
         id: idProdutoEdicao,
         nome: nomeController.text.trim(),
-        sabor: saborController.text.trim().isEmpty
-            ? null
-            : saborController.text.trim(),
+        descricao: _textoOuNulo(descricaoController.text),
+        medidaValor: _medidaValor,
+        medidaUnidade: _medidaValor == null ? null : medidaUnidade.value,
+        codigo: _textoOuNulo(codigoController.text),
         idCategoria: categoriaSelecionada,
-        pesoG: double.tryParse(pesoController.text.replaceAll(',', '.')),
         preco: double.tryParse(precoController.text.replaceAll(',', '.')) ?? 0,
         imagemUrl: urlImagem,
         removerImagem: fotoRemovida && !trocouFoto,
         origem: origem.value,
         pontosGanhos: pontosGanhos,
-        pontosResgate:
-            valeBrinde.value ? int.tryParse(metaBrindeController.text.trim()) : null,
+        pontosResgate: valeBrinde.value
+            ? int.tryParse(metaBrindeController.text.trim())
+            : null,
         ativo: ativo.value,
       );
 
@@ -261,7 +290,15 @@ class NovoProdutoController extends GetxController {
         Get.find<ProdutosController>().carregarProdutos();
       }
     } catch (e) {
-      Get.snackbar('Erro', 'Não foi possível salvar o produto: $e');
+      final codigoRepetido = e.toString().contains(
+        'produto_codigo_por_empresa',
+      );
+      Get.snackbar(
+        'Erro',
+        codigoRepetido
+            ? 'Esse código já está em outro produto.'
+            : 'Não foi possível salvar o produto: $e',
+      );
     } finally {
       carregando.value = false;
     }
@@ -270,8 +307,9 @@ class NovoProdutoController extends GetxController {
   @override
   void onClose() {
     nomeController.dispose();
-    saborController.dispose();
-    pesoController.dispose();
+    descricaoController.dispose();
+    medidaController.dispose();
+    codigoController.dispose();
     precoController.dispose();
     pontosGanhosController.dispose();
     metaBrindeController.dispose();

@@ -118,6 +118,14 @@ class ProdutoCard extends StatelessWidget {
                         child: Row(
                           spacing: 4,
                           children: [
+                            // Medida: "25 g", "200 ml"
+                            if (p.medidaTexto case final medida?)
+                              AppText(
+                                text: medida,
+                                fontSize: 11,
+                                fontWeight: AppFontsWeight.semiBold,
+                                color: AppColors.darkMocha150,
+                              ),
                             if (p.categoriaNome case final categoria?)
                               Flexible(
                                 child: _Pilula(

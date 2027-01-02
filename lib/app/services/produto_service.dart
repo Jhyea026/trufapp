@@ -22,7 +22,7 @@ class ProdutoService {
 
       if (termoBusca != null && termoBusca.trim().isNotEmpty) {
         final t = termoBusca.trim();
-        query = query.or('nome.ilike.%$t%,sabor.ilike.%$t%');
+        query = query.or('nome.ilike.%$t%,codigo.ilike.%$t%,descricao.ilike.%$t%');
       }
 
       final response = await query.order('nome', ascending: true);
@@ -123,9 +123,11 @@ class ProdutoService {
   Future<int> salvarProduto({
     int? id,
     required String nome,
-    String? sabor,
+    String? descricao,
+    double? medidaValor,
+    String? medidaUnidade,
+    String? codigo,
     int? idCategoria,
-    double? pesoG,
     required double preco,
     String? imagemUrl,
     bool removerImagem = false,
@@ -136,9 +138,12 @@ class ProdutoService {
   }) async {
     final dados = {
       'nome': nome,
-      'sabor': sabor,
+      'descricao': descricao,
+      // Medida: os dois juntos ou nenhum (o banco confere).
+      'medida_valor': medidaUnidade == null ? null : medidaValor,
+      'medida_unidade': medidaValor == null ? null : medidaUnidade,
+      'codigo': codigo,
       'id_categoria': idCategoria,
-      'peso_g': pesoG,
       'preco': preco,
       'origem': origem.valorBanco,
       // null = padrão do negócio; 0 = não pontua (a chave vai sempre, para

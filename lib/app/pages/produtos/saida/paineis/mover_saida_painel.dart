@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:trufapp/app/core/components/abrir_painel.dart';
-import 'package:trufapp/app/core/components/_dialogs/bottomsheets/novo_produto/produto_service.dart';
 import 'package:trufapp/app/core/components/app_estado_lista.dart';
 import 'package:trufapp/app/core/components/app_segmentos.dart';
 import 'package:trufapp/app/core/components/apptext.dart';
@@ -11,6 +10,7 @@ import 'package:trufapp/app/core/models/produto_model.dart';
 import 'package:trufapp/app/core/theme/app_colors.dart';
 import 'package:trufapp/app/pages/produtos/saida/models/saida_models.dart';
 import 'package:trufapp/app/pages/produtos/saida/widgets/linha_produto_quantidade.dart';
+import 'package:trufapp/app/services/produto_service.dart';
 import 'package:trufapp/app/services/saida_service.dart';
 
 enum DirecaoSaida { buscar, devolver }
@@ -33,7 +33,10 @@ class MoverSaidaPainel extends StatefulWidget {
     this.inicial = DirecaoSaida.buscar,
   });
 
-  static Future<bool> abrir(List<ItemSaida> naMao, {DirecaoSaida inicial = DirecaoSaida.buscar}) async {
+  static Future<bool> abrir(
+    List<ItemSaida> naMao, {
+    DirecaoSaida inicial = DirecaoSaida.buscar,
+  }) async {
     final r = await abrirPainel<bool>(
       MoverSaidaPainel(naMao: naMao, inicial: inicial),
     );
@@ -62,7 +65,9 @@ class _MoverSaidaPainelState extends State<MoverSaidaPainel> {
 
   Future<void> _carregar() async {
     try {
-      final lista = await _produtoService.listarProdutos(incluirInativos: false);
+      final lista = await _produtoService.listarProdutos(
+        incluirInativos: false,
+      );
       setState(() => _produtos = lista);
     } catch (_) {
       // a lista fica vazia; o usuário pode fechar e tentar de novo
@@ -88,9 +93,9 @@ class _MoverSaidaPainelState extends State<MoverSaidaPainel> {
   int get _total => _qtd.values.fold(0, (a, b) => a + b);
 
   void _trocar(DirecaoSaida d) => setState(() {
-        _direcao = d;
-        _qtd.clear();
-      });
+    _direcao = d;
+    _qtd.clear();
+  });
 
   Future<void> _confirmar() async {
     if (_total == 0) return;
@@ -121,10 +126,14 @@ class _MoverSaidaPainelState extends State<MoverSaidaPainel> {
     final buscar = _direcao == DirecaoSaida.buscar;
 
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: SafeArea(
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.85),
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.85,
+          ),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
             child: Column(
@@ -133,16 +142,16 @@ class _MoverSaidaPainelState extends State<MoverSaidaPainel> {
               spacing: 10,
               children: [
                 if (!PainelAberto.emJanela(context))
-                Center(
-                  child: Container(
-                    width: 36,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: AppColors.darkMocha450,
-                      borderRadius: BorderRadius.circular(2),
+                  Center(
+                    child: Container(
+                      width: 36,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: AppColors.darkMocha450,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
                     ),
                   ),
-                ),
                 AppSegmentos<DirecaoSaida>(
                   opcoes: const [
                     Segmento(DirecaoSaida.buscar, 'Buscar mais'),
@@ -162,24 +171,26 @@ class _MoverSaidaPainelState extends State<MoverSaidaPainel> {
                   child: _carregando
                       ? const AppEstadoLista.carregando()
                       : lista.isEmpty
-                          ? AppEstadoLista.vazio(
-                              mensagem: buscar
-                                  ? 'Nada no Estabelecimento para levar'
-                                  : 'Nada na mão para devolver',
-                            )
-                          : ListView(
-                              shrinkWrap: true,
-                              children: [
-                                for (final p in lista)
-                                  LinhaProdutoQuantidade(
-                                    titulo: p.nomeCompleto,
-                                    subtitulo: 'Estab. ${p.estoqueCasa} · Mão ${_naMao(p.id)}',
-                                    valor: _qtd[p.id] ?? 0,
-                                    maximo: buscar ? p.estoqueCasa : _naMao(p.id),
-                                    onChanged: (v) => setState(() => _qtd[p.id] = v),
-                                  ),
-                              ],
-                            ),
+                      ? AppEstadoLista.vazio(
+                          mensagem: buscar
+                              ? 'Nada no Estabelecimento para levar'
+                              : 'Nada na mão para devolver',
+                        )
+                      : ListView(
+                          shrinkWrap: true,
+                          children: [
+                            for (final p in lista)
+                              LinhaProdutoQuantidade(
+                                titulo: p.nomeCompleto,
+                                subtitulo:
+                                    'Estab. ${p.estoqueCasa} · Mão ${_naMao(p.id)}',
+                                valor: _qtd[p.id] ?? 0,
+                                maximo: buscar ? p.estoqueCasa : _naMao(p.id),
+                                onChanged: (v) =>
+                                    setState(() => _qtd[p.id] = v),
+                              ),
+                          ],
+                        ),
                 ),
                 BotaoPrimario(
                   texto: _total == 0

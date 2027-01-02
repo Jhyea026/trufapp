@@ -36,7 +36,7 @@ class NovaVendaRepository {
     final resultados = await Future.wait<List<Map<String, dynamic>>>([
       _db
           .from('produto')
-          .select('id, nome, sabor, preco, imagem_url, categoria(nome)')
+          .select('id, nome, preco, imagem_url, categoria(nome)')
           .eq('ativo', true)
           .order('nome', ascending: true),
       _db
@@ -55,15 +55,12 @@ class NovaVendaRepository {
     return produtos.map((p) {
       final id = (p['id'] as num).toInt();
       final estoque = estoquePorProduto[id];
-      final sabor = (p['sabor'] as String?)?.trim();
       final categoria = p['categoria'] as Map<String, dynamic>?;
 
       return ProdutoVenda(
         id: id,
-        // "Trufa" + "Maracujá" vira "Trufa Maracujá".
-        nome: sabor == null || sabor.isEmpty
-            ? p['nome']
-            : '${p['nome']} $sabor',
+        // O sabor foi juntado ao nome no banco (02/01/2027).
+        nome: p['nome'],
         categoria: categoria?['nome'] ?? 'Sem categoria',
         preco: (p['preco'] as num).toDouble(),
         fotoUrl: p['imagem_url'],

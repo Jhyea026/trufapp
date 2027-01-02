@@ -4,8 +4,8 @@
 /// - comprado: custo médio ponderado das compras;
 ///   entrada de estoque = Compra (com custo unitário).
 enum OrigemProduto {
-  fabricado('fabricado', 'Fabricado'),
-  comprado('comprado', 'Comprado');
+  fabricado('fabricado', 'Produção própria'),
+  comprado('comprado', 'Revenda');
 
   final String valorBanco;
   final String titulo;
@@ -15,11 +15,25 @@ enum OrigemProduto {
       valor == 'comprado' ? comprado : fabricado;
 }
 
+/// Unidades da medida do produto, na ordem do dropdown.
+abstract class UnidadeMedida {
+  static const todas = ['mg', 'g', 'kg', 'ml', 'L', 'mm', 'cm', 'm', 'un'];
+}
+
 class Produto {
   final int id;
   final String nome;
-  final String? sabor;
-  final double? pesoG;
+
+  /// Texto livre (ingredientes, material, detalhes). Opcional.
+  final String? descricao;
+
+  /// Medida informativa: "25 g", "200 ml", "12 un". Os dois juntos ou nenhum.
+  final double? medidaValor;
+  final String? medidaUnidade;
+
+  /// SKU ou código de barras. Único dentro da empresa. Opcional.
+  final String? codigo;
+
   final double preco;
 
   /// Meta do brinde (pontos para trocar por este produto). Nulo = não vale
@@ -47,8 +61,10 @@ class Produto {
   Produto({
     required this.id,
     required this.nome,
-    this.sabor,
-    this.pesoG,
+    this.descricao,
+    this.medidaValor,
+    this.medidaUnidade,
+    this.codigo,
     required this.preco,
     this.pontosResgate,
     this.pontosGanhos,
@@ -67,8 +83,10 @@ class Produto {
     return Produto(
       id: json['id'] as int,
       nome: json['nome'] as String,
-      sabor: json['sabor'] as String?,
-      pesoG: (json['peso_g'] as num?)?.toDouble(),
+      descricao: json['descricao'] as String?,
+      medidaValor: (json['medida_valor'] as num?)?.toDouble(),
+      medidaUnidade: json['medida_unidade'] as String?,
+      codigo: json['codigo'] as String?,
       preco: (json['preco'] as num).toDouble(),
       pontosResgate: json['pontos_resgate'] as int?,
       pontosGanhos: json['pontos_ganhos'] as int?,
@@ -82,10 +100,20 @@ class Produto {
     );
   }
 
-  /// "Trufa Maracujá" (nome + sabor).
-  String get nomeCompleto {
-    final s = sabor?.trim();
-    return (s == null || s.isEmpty) ? nome : '$nome $s';
+  /// Nome exibido nas telas. Antes era "nome + sabor"; o sabor foi
+  /// juntado ao nome no banco (02/01/2027), então agora é só o nome.
+  /// Mantido para não mudar as telas que já usam.
+  String get nomeCompleto => nome;
+
+  /// "25 g", "1,5 L", "12 un" (nulo sem medida).
+  String? get medidaTexto {
+    final v = medidaValor;
+    final u = medidaUnidade;
+    if (v == null || u == null) return null;
+    final numero = v == v.roundToDouble()
+        ? v.toInt().toString()
+        : v.toString().replaceAll('.', ',');
+    return '$numero $u';
   }
 
   Produto copiarComEstoque({
@@ -96,8 +124,10 @@ class Produto {
     return Produto(
       id: id,
       nome: nome,
-      sabor: sabor,
-      pesoG: pesoG,
+      descricao: descricao,
+      medidaValor: medidaValor,
+      medidaUnidade: medidaUnidade,
+      codigo: codigo,
       preco: preco,
       pontosResgate: pontosResgate,
       pontosGanhos: pontosGanhos,
