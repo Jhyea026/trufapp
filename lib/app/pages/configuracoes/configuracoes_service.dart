@@ -175,11 +175,11 @@ class ConfiguracoesRepository {
     return linhas.map((m) => CategoriaResumo.fromMap(m as Map<String, dynamic>)).toList();
   }
 
-  /// Produtos de uma categoria (nome + sabor, preço, ativo).
+  /// Produtos de uma categoria (nome, preço, ativo).
   Future<List<Map<String, dynamic>>> produtosDaCategoria(int idCategoria) async {
     return await _db
         .from('produto')
-        .select('id, nome, sabor, preco, ativo')
+        .select('id, nome, preco, ativo')
         .eq('id_categoria', idCategoria)
         .order('ativo', ascending: false)
         .order('nome', ascending: true);

@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:trufapp/app/core/models/produto_model.dart';
 import 'package:trufapp/app/pages/produtos/saida/models/saida_models.dart';
+import 'package:trufapp/app/services/produto_service.dart';
 import 'package:trufapp/app/services/saida_service.dart';
 import 'package:trufapp/app/services/settings/configuracao_cliente.dart';
-import 'package:trufapp/app/core/components/_dialogs/bottomsheets/novo_produto/produto_service.dart';
 
 /// Aba da tela Produtos.
 enum AbaProdutos { produtos, estoque }
@@ -99,9 +99,8 @@ class ProdutosController extends GetxController {
 
   /// Quantos produtos ativos estão com estoque baixo (Estabelecimento +
   /// mão), com o mesmo número da tela Início.
-  int get qtdEstoqueBaixo => produtos
-      .where((p) => p.ativo && totalDe(p) <= estoqueBaixo)
-      .length;
+  int get qtdEstoqueBaixo =>
+      produtos.where((p) => p.ativo && totalDe(p) <= estoqueBaixo).length;
 
   void escolherCategoria(String? nome) {
     categoria.value = nome;
@@ -110,12 +109,13 @@ class ProdutosController extends GetxController {
 
   /// Categorias que aparecem nos chips (só as que têm produto).
   List<String> get categorias {
-    final nomes = produtos
-        .map((p) => p.categoriaNome)
-        .whereType<String>()
-        .toSet()
-        .toList()
-      ..sort();
+    final nomes =
+        produtos
+            .map((p) => p.categoriaNome)
+            .whereType<String>()
+            .toSet()
+            .toList()
+          ..sort();
     return nomes;
   }
 
@@ -131,10 +131,7 @@ class ProdutosController extends GetxController {
           .where((p) => !soEstoqueBaixo.value || totalDe(p) <= estoqueBaixo)
           .toList();
     }
-    return [
-      ...base.where((p) => p.ativo),
-      ...base.where((p) => !p.ativo),
-    ];
+    return [...base.where((p) => p.ativo), ...base.where((p) => !p.ativo)];
   }
 
   /// Cor do número de estoque: vermelho (0), laranja (baixo) ou nula

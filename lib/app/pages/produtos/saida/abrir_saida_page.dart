@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:get/get.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:trufapp/app/core/components/_dialogs/bottomsheets/novo_produto/produto_service.dart';
 import 'package:trufapp/app/core/components/app_estado_lista.dart';
 import 'package:trufapp/app/core/components/apptext.dart';
 import 'package:trufapp/app/core/components/botao_primario.dart';
@@ -10,6 +9,7 @@ import 'package:trufapp/app/core/models/produto_model.dart';
 import 'package:trufapp/app/core/theme/app_colors.dart';
 import 'package:trufapp/app/core/theme/app_fonts_weight.dart';
 import 'package:trufapp/app/pages/produtos/saida/widgets/linha_produto_quantidade.dart';
+import 'package:trufapp/app/services/produto_service.dart';
 import 'package:trufapp/app/services/saida_service.dart';
 import 'package:trufapp/app/utils/moeda.dart';
 
@@ -52,7 +52,9 @@ class _AbrirSaidaPageState extends State<AbrirSaidaPage> {
       _erro = null;
     });
     try {
-      final lista = await _produtoService.listarProdutos(incluirInativos: false);
+      final lista = await _produtoService.listarProdutos(
+        incluirInativos: false,
+      );
       // com estoque primeiro
       lista.sort((a, b) {
         final sa = a.estoqueCasa > 0 ? 0 : 1;
@@ -69,10 +71,8 @@ class _AbrirSaidaPageState extends State<AbrirSaidaPage> {
 
   int get _totalItens => _levar.values.fold(0, (a, b) => a + b);
 
-  double get _totalValor => _produtos.fold(
-        0,
-        (soma, p) => soma + (_levar[p.id] ?? 0) * p.preco,
-      );
+  double get _totalValor =>
+      _produtos.fold(0, (soma, p) => soma + (_levar[p.id] ?? 0) * p.preco);
 
   Future<void> _sair() async {
     if (_totalItens == 0) return;
@@ -80,7 +80,10 @@ class _AbrirSaidaPageState extends State<AbrirSaidaPage> {
     try {
       await _saidaService.abrir(_levar);
       Get.back(result: true);
-      Get.snackbar('Boas vendas!', 'Saída aberta com $_totalItens itens na mão');
+      Get.snackbar(
+        'Boas vendas!',
+        'Saída aberta com $_totalItens itens na mão',
+      );
     } on PostgrestException catch (e) {
       Get.snackbar('Não foi possível', e.message);
     } catch (e) {
@@ -134,7 +137,10 @@ class _AbrirSaidaPageState extends State<AbrirSaidaPage> {
                 spacing: 10,
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.lightMocha30,
                       borderRadius: BorderRadius.circular(10),
@@ -149,7 +155,8 @@ class _AbrirSaidaPageState extends State<AbrirSaidaPage> {
                           ),
                         ),
                         AppText(
-                          text: '$_totalItens ${_totalItens == 1 ? 'item' : 'itens'} · '
+                          text:
+                              '$_totalItens ${_totalItens == 1 ? 'item' : 'itens'} · '
                               '${Moeda.formatar(_totalValor)}',
                           fontSize: 14,
                           fontWeight: AppFontsWeight.bold,
@@ -175,8 +182,10 @@ class _AbrirSaidaPageState extends State<AbrirSaidaPage> {
 
   Widget _lista() {
     if (_carregando) return const AppEstadoLista.carregando();
-    if (_erro != null) return AppEstadoLista.erro(mensagem: _erro!, onTentarDeNovo: _carregar);
-    if (_produtos.isEmpty) return const AppEstadoLista.vazio(mensagem: 'Nenhum produto ativo');
+    if (_erro != null)
+      return AppEstadoLista.erro(mensagem: _erro!, onTentarDeNovo: _carregar);
+    if (_produtos.isEmpty)
+      return const AppEstadoLista.vazio(mensagem: 'Nenhum produto ativo');
 
     return ListView.builder(
       padding: const EdgeInsets.symmetric(horizontal: 20),

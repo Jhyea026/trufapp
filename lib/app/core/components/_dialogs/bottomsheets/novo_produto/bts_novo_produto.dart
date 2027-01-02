@@ -82,15 +82,22 @@ class BtsNovoProduto extends StatelessWidget {
           },
         );
 
-        // NOME, SABOR, CATEGORIA, PESO E PREÇO
+        // NOME, DESCRIÇÃO, CATEGORIA, MEDIDA, PREÇO E CÓDIGO
         final dados = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const _Rotulo('Nome'),
-            _Campo(controller: c.nomeController, dica: 'Trufa, Empada...'),
+            _Campo(
+              controller: c.nomeController,
+              dica: 'Ex.: Trufa de maracujá, Camiseta básica',
+            ),
             const SizedBox(height: 12),
-            const _Rotulo('Sabor'),
-            _Campo(controller: c.saborController, dica: 'Maracujá, Frango...'),
+            const _Rotulo('Descrição', opcional: true),
+            _Campo(
+              controller: c.descricaoController,
+              dica: 'Ingredientes, material, detalhes...',
+              linhas: 2,
+            ),
             const SizedBox(height: 12),
             // CATEGORIA (dropdown que abre embaixo)
             const _Rotulo('Categoria'),
@@ -108,11 +115,25 @@ class BtsNovoProduto extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const _Rotulo('Peso (g)'),
-                      _Campo(
-                        controller: c.pesoController,
-                        dica: '0',
-                        teclado: const TextInputType.numberWithOptions(decimal: true),
+                      const _Rotulo('Medida', opcional: true),
+                      Row(
+                        spacing: 6,
+                        children: [
+                          Expanded(
+                            child: _Campo(
+                              controller: c.medidaController,
+                              dica: '0',
+                              teclado: const TextInputType.numberWithOptions(decimal: true),
+                            ),
+                          ),
+                          SizedBox(
+                            width: 78,
+                            child: Obx(() => _Unidade(
+                                  valor: c.medidaUnidade.value,
+                                  onChanged: (u) => c.medidaUnidade.value = u,
+                                )),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -133,6 +154,9 @@ class BtsNovoProduto extends StatelessWidget {
                 ),
               ],
             ),
+            const SizedBox(height: 12),
+            const _Rotulo('Código', opcional: true),
+            _Campo(controller: c.codigoController, dica: 'SKU ou código de barras'),
           ],
         );
 
@@ -144,8 +168,8 @@ class BtsNovoProduto extends StatelessWidget {
             Obx(
               () => AppSegmentos<OrigemProduto>(
                 opcoes: const [
-                  Segmento(OrigemProduto.fabricado, 'Fabricado'),
-                  Segmento(OrigemProduto.comprado, 'Comprado'),
+                  Segmento(OrigemProduto.fabricado, 'Produção própria'),
+                  Segmento(OrigemProduto.comprado, 'Revenda'),
                 ],
                 atual: c.origem.value,
                 onSelecionar: (o) => c.origem.value = o,
@@ -162,7 +186,7 @@ class BtsNovoProduto extends StatelessWidget {
                         child: AppText(
                           text: c.origem.value == OrigemProduto.comprado
                               ? 'Custo médio das compras'
-                              : 'Custo (estrutura de custo)',
+                              : 'Custo (ficha de custo)',
                           fontSize: 13,
                           color: AppColors.darkMocha150,
                         ),
@@ -296,12 +320,48 @@ const _raio = 10.0;
 
 class _Rotulo extends StatelessWidget {
   final String texto;
-  const _Rotulo(this.texto);
+  final bool opcional;
+  const _Rotulo(this.texto, {this.opcional = false});
 
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 4),
-        child: AppText(text: texto, fontSize: 12, color: AppColors.darkMocha150),
+        child: Row(
+          children: [
+            AppText(text: texto, fontSize: 12, color: AppColors.darkMocha150),
+            if (opcional)
+              AppText(text: ' · opcional', fontSize: 12, color: AppColors.darkMocha450),
+          ],
+        ),
+      );
+}
+
+/// Dropdown da unidade da medida: uma unidade por linha.
+class _Unidade extends StatelessWidget {
+  final String? valor;
+  final ValueChanged<String?> onChanged;
+  const _Unidade({required this.valor, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) => DropdownButtonFormField<String>(
+        initialValue: valor,
+        isExpanded: true,
+        isDense: true,
+        hint: const Text('un.', style: TextStyle(color: AppColors.darkMocha450, fontSize: 15)),
+        icon: const Icon(LucideIcons.chevron_down, size: 16, color: AppColors.darkMocha240),
+        dropdownColor: AppColors.lightMocha10,
+        borderRadius: BorderRadius.circular(_raio),
+        style: const TextStyle(fontSize: 15, color: AppColors.darkMocha240),
+        decoration: _decoracao(dica: '').copyWith(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+        ),
+        items: [
+          // Em branco: produto sem medida (não aparece nas telas).
+          const DropdownMenuItem<String>(value: null, child: Text('—')),
+          for (final u in UnidadeMedida.todas)
+            DropdownMenuItem(value: u, child: Text(u)),
+        ],
+        onChanged: onChanged,
       );
 }
 
@@ -311,18 +371,22 @@ class _Campo extends StatelessWidget {
   final String dica;
   final String? prefixo;
   final TextInputType? teclado;
+  final int linhas;
 
   const _Campo({
     required this.controller,
     required this.dica,
     this.prefixo,
     this.teclado,
+    this.linhas = 1,
   });
 
   @override
   Widget build(BuildContext context) => TextField(
         controller: controller,
-        keyboardType: teclado,
+        keyboardType: linhas > 1 ? TextInputType.multiline : teclado,
+        minLines: linhas,
+        maxLines: linhas,
         textCapitalization:
             teclado == null ? TextCapitalization.sentences : TextCapitalization.none,
         cursorColor: AppColors.darkMocha410,

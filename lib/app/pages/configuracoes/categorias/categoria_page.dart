@@ -90,7 +90,7 @@ class _CategoriaPageState extends State<CategoriaPage> {
         ConfigCampo(
           rotulo: 'Nome',
           controller: _nome,
-          dica: 'Trufas, Empadas, Bebidas...',
+          dica: 'Ex.: Doces, Bebidas, Acessórios...',
           capitalizacao: TextCapitalization.sentences,
         ),
         ConfigCartao(
@@ -121,10 +121,7 @@ class _CategoriaPageState extends State<CategoriaPage> {
                       children: [
                         Expanded(
                           child: AppText(
-                            text: [p['nome'], p['sabor']]
-                                .whereType<String>()
-                                .where((t) => t.trim().isNotEmpty)
-                                .join(' '),
+                            text: (p['nome'] as String?) ?? '',
                             fontSize: 14,
                             color: AppColors.darkMocha240,
                           ),
