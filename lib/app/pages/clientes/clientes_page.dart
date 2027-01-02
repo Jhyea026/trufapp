@@ -61,20 +61,36 @@ class ClientesPage extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          AppCampoBusca(
-            hintText: 'Buscar nome, apartamento ou telefone',
-            controller: controller.buscaController,
-          ),
-          const SizedBox(height: 12),
-          // Chips de filtro.
-          Obx(
-            () => AppChipsFiltro<FiltroCliente>(
-              itens: FiltroCliente.values,
-              selecionado: controller.filtro.value,
-              rotulo: (f) => f.rotulo,
-              onSelecionar: controller.selecionarFiltro,
-              padding: EdgeInsets.zero,
-            ),
+          // Busca + chips de filtro. Desktop: na mesma linha.
+          LayoutBuilder(
+            builder: (context, cx) {
+              final busca = AppCampoBusca(
+                hintText: 'Buscar nome, apartamento ou telefone',
+                controller: controller.buscaController,
+              );
+              final filtros = Obx(
+                () => AppChipsFiltro<FiltroCliente>(
+                  itens: FiltroCliente.values,
+                  selecionado: controller.filtro.value,
+                  rotulo: (f) => f.rotulo,
+                  onSelecionar: controller.selecionarFiltro,
+                  padding: EdgeInsets.zero,
+                ),
+              );
+              if (cx.maxWidth >= 860) {
+                return Row(
+                  spacing: 12,
+                  children: [
+                    SizedBox(width: 380, child: busca),
+                    Expanded(child: filtros),
+                  ],
+                );
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [busca, const SizedBox(height: 12), filtros],
+              );
+            },
           ),
           const SizedBox(height: 14),
           Obx(() {
@@ -102,11 +118,21 @@ class ClientesPage extends StatelessWidget {
               );
             }
 
-            return Column(
-              spacing: 8,
+            return LayoutBuilder(
+              builder: (context, cx) {
+                // Desktop: 2 colunas de clientes.
+                final colunas = cx.maxWidth >= 860 ? 2 : 1;
+                final larguraCard = colunas == 1
+                    ? cx.maxWidth
+                    : (cx.maxWidth - 10) / 2;
+                return Wrap(
+              spacing: 10,
+              runSpacing: 8,
               children: [
                 for (final cliente in lista)
-                  ClienteCard(
+                  SizedBox(
+                    width: larguraCard,
+                    child: ClienteCard(
                     cliente: cliente,
                     // No filtro Sumidos, mostra há quantos dias não compra.
                     mostrarUltimaCompra:
@@ -118,7 +144,10 @@ class ClientesPage extends StatelessWidget {
                       controller.carregar();
                     },
                   ),
+                  ),
               ],
+                );
+              },
             );
           }),
         ],

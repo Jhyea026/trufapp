@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:trufapp/app/core/components/abrir_painel.dart';
 import 'package:trufapp/app/core/components/apptext.dart';
 import 'package:trufapp/app/core/components/botao_primario.dart';
 import 'package:trufapp/app/core/components/custom_text_field.dart';
@@ -39,13 +40,8 @@ class EditarClientePainel extends StatefulWidget {
   const EditarClientePainel({super.key, required this.cliente});
 
   static Future<ResultadoEdicao?> abrir(ClienteResumo cliente) {
-    return Get.bottomSheet<ResultadoEdicao>(
+    return abrirPainel<ResultadoEdicao>(
       EditarClientePainel(cliente: cliente),
-      isScrollControlled: true,
-      backgroundColor: AppColors.lightMocha10,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
     );
   }
 
@@ -229,6 +225,7 @@ class _EditarClientePainelState extends State<EditarClientePainel> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 8,
             children: [
+              if (!PainelAberto.emJanela(context))
               Center(
                 child: Container(
                   width: 40,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:trufapp/app/core/components/abrir_painel.dart';
 import 'package:trufapp/app/core/components/app_resumo_card.dart';
 import 'package:trufapp/app/core/components/apptext.dart';
 import 'package:trufapp/app/core/components/botao_primario.dart';
@@ -39,14 +40,8 @@ class MarcarPagoPainel extends StatefulWidget {
   const MarcarPagoPainel({super.key, required this.venda});
 
   static Future<bool> abrir(VendaResumo venda) async {
-    final pagou = await Get.bottomSheet<bool>(
-      MarcarPagoPainel(venda: venda),
-      isScrollControlled: true,
-      backgroundColor: AppColors.lightMocha10,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-    );
+    // Celular: sobe de baixo. Desktop: janela no meio da tela.
+    final pagou = await abrirPainel<bool>(MarcarPagoPainel(venda: venda));
     return pagou ?? false;
   }
 
@@ -204,6 +199,7 @@ class _MarcarPagoPainelState extends State<MarcarPagoPainel> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 12,
           children: [
+            if (!PainelAberto.emJanela(context))
             Center(
               child: Container(
                 width: 40,

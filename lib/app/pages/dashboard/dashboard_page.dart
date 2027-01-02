@@ -63,6 +63,15 @@ class _DashboardPageState extends State<DashboardPage> {
     // Lido aqui fora do Obx (regra do Flutter com o context).
     final celular = MediaQuery.sizeOf(context).width < 600;
 
+    // Largura disponível para a tela (sem o menu lateral). Com 860 px ou
+    // mais, o Início usa o layout de desktop: cards numa linha e blocos lado
+    // a lado. Abaixo disso, continua igual ao celular.
+    return LayoutBuilder(
+      builder: (context, cx) => _tela(celular, cx.maxWidth >= 860),
+    );
+  }
+
+  Widget _tela(bool celular, bool largo) {
     return Obx(() {
       final r = c.resumo.value;
       final visivel = c.valoresVisiveis.value;
@@ -81,7 +90,7 @@ class _DashboardPageState extends State<DashboardPage> {
           children: [
             Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 640),
+                constraints: BoxConstraints(maxWidth: largo ? 1120 : 640),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: 12,
@@ -116,7 +125,7 @@ class _DashboardPageState extends State<DashboardPage> {
                         ),
                       )
                     else
-                      ..._conteudo(r, reais),
+                      ...(largo ? _conteudoLargo(r, reais) : _conteudo(r, reais)),
                   ],
                 ),
               ),
@@ -250,6 +259,41 @@ class _DashboardPageState extends State<DashboardPage> {
         abertas: c.categoriasAbertas.toSet(),
         onAlternar: c.alternarCategoria,
       ),
+    ];
+  }
+}
+
+
+// Desktop: os mesmos blocos do celular, arrumados lado a lado.
+extension _InicioLargo on _DashboardPageState {
+  List<Widget> _conteudoLargo(ResumoInicio r, String Function(double) reais) {
+    final blocos = _conteudo(r, reais);
+    // _conteudo devolve: [linha cards 1, linha cards 2, barras, formas,
+    //   mais vendidos, (por local), (alerta estoque), categorias]
+    final cards1 = blocos[0] as Row;
+    final cards2 = blocos[1] as Row;
+    final barras = blocos[2];
+    final formas = blocos[3];
+    final resto = blocos.sublist(4, blocos.length - 1); // mais vendidos, local, alerta
+    final categorias = blocos.last;
+
+    Widget linha(List<Widget> filhos, {List<int>? pesos}) => Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 12,
+      children: [
+        for (var i = 0; i < filhos.length; i++)
+          Expanded(flex: pesos?[i] ?? 1, child: filhos[i]),
+      ],
+    );
+
+    return [
+      // 4 cards numa linha
+      Row(spacing: 10, children: [...cards1.children, ...cards2.children]),
+      // gráfico (2/3) + formas de pagamento (1/3)
+      linha([barras, formas], pesos: [2, 1]),
+      // mais vendidos, por local e alerta de estoque lado a lado
+      if (resto.isNotEmpty) linha(resto),
+      categorias,
     ];
   }
 }

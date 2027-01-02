@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:get/get.dart';
 import 'package:trufapp/app/core/components/_dialogs/_defaults/cards/card_bottom_sheet.dart';
+import 'package:trufapp/app/core/components/_dialogs/_defaults/cards/card_modal.dart';
 import 'package:trufapp/app/core/components/_dialogs/bottomsheets/bts_confirma_logout.dart';
 import 'package:trufapp/app/core/components/apptext.dart';
 import 'package:trufapp/app/core/theme/app_colors.dart';
@@ -58,7 +59,12 @@ class _ConfiguracoesPagesState extends State<ConfiguracoesPages> {
   }
 
   void _sair() {
-    Get.bottomSheet(CardBottomSheet(filho: BtsConfirmaLogout()), isScrollControlled: true);
+    // Celular: sobe de baixo. Tela larga: janela no meio.
+    if (Get.width > 600) {
+      Get.dialog(CardModal(filho: BtsConfirmaLogout()));
+    } else {
+      Get.bottomSheet(CardBottomSheet(filho: BtsConfirmaLogout()), isScrollControlled: true);
+    }
   }
 
   @override

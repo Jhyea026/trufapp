@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:trufapp/app/core/components/abrir_painel.dart';
 import 'package:trufapp/app/core/components/app_chip.dart';
 import 'package:trufapp/app/core/components/app_segmentos.dart';
 import 'package:trufapp/app/core/components/apptext.dart';
@@ -30,13 +31,8 @@ class MovimentarEstoquePainel extends StatefulWidget {
   const MovimentarEstoquePainel({super.key, required this.produto});
 
   static Future<bool> abrir(Produto produto) async {
-    final r = await Get.bottomSheet<bool>(
+    final r = await abrirPainel<bool>(
       MovimentarEstoquePainel(produto: produto),
-      isScrollControlled: true,
-      backgroundColor: AppColors.lightMocha10,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
     );
     return r ?? false;
   }
@@ -153,6 +149,7 @@ class _MovimentarEstoquePainelState extends State<MovimentarEstoquePainel> {
             mainAxisSize: MainAxisSize.min,
             spacing: 14,
             children: [
+              if (!PainelAberto.emJanela(context))
               Center(
                 child: Container(
                   width: 36,

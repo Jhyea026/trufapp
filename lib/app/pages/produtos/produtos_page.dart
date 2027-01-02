@@ -32,7 +32,8 @@ class ProdutosPage extends StatelessWidget {
       idProdutoEdicao: idProduto,
     );
     if (Get.width > 600) {
-      Get.dialog(CardModal(filho: filho));
+      // Janela mais larga: o formulário fica em duas colunas.
+      Get.dialog(CardModal(largura: 900, filho: filho));
     } else {
       Get.bottomSheet(CardBottomSheet(filho: filho), isScrollControlled: true);
     }
@@ -44,6 +45,19 @@ class ProdutosPage extends StatelessWidget {
       init: ProdutosController(),
       builder: (controller) {
         final naAbaProdutos = controller.aba.value == AbaProdutos.produtos;
+
+        // Tela larga (desktop): abas na linha do título e busca ao lado das
+        // categorias. Celular: tudo empilhado, como antes.
+        final largo = MediaQuery.sizeOf(context).width >= 1000;
+
+        final segmentos = AppSegmentos<AbaProdutos>(
+          opcoes: const [
+            Segmento(AbaProdutos.produtos, 'Produtos'),
+            Segmento(AbaProdutos.estoque, 'Estoque'),
+          ],
+          atual: controller.aba.value,
+          onSelecionar: controller.trocarAba,
+        );
 
         return Container(
           padding: EdgeInsets.only(
@@ -65,55 +79,17 @@ class ProdutosPage extends StatelessWidget {
                     fontSize: 28,
                     fontWeight: AppFontsWeight.bold,
                   ),
+                  if (largo) ...[
+                    const Spacer(),
+                    SizedBox(width: 320, child: segmentos),
+                    const SizedBox(width: 12),
+                  ],
                   if (naAbaProdutos) Addbuttom(acao: () => abrirCadastro()),
+                  if (largo && !naAbaProdutos) const SizedBox(width: 48),
                 ],
               ),
-              AppSegmentos<AbaProdutos>(
-                opcoes: const [
-                  Segmento(AbaProdutos.produtos, 'Produtos'),
-                  Segmento(AbaProdutos.estoque, 'Estoque'),
-                ],
-                atual: controller.aba.value,
-                onSelecionar: controller.trocarAba,
-              ),
-              CustomTextField(
-                hintText: 'Buscar produto',
-                controller: controller.buscaController,
-                prefixBuilder: (foco) => Icon(
-                  LucideIcons.search,
-                  size: 18,
-                  color: foco ? AppColors.darkMocha410 : AppColors.darkMocha150,
-                ),
-                mostrarLimpar: true,
-                textColor: AppColors.darkMocha410,
-                borderColor: AppColors.darkMocha180,
-                focusBorderColor: AppColors.darkMocha410,
-                colorHint: AppColors.darkMocha150,
-                cursorColor: AppColors.darkMocha410,
-                borderRadius: BorderRadius.circular(20),
-                onChanged: () =>
-                    controller.buscar(controller.buscaController.text),
-              ),
-              if (controller.categorias.isNotEmpty)
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    spacing: 8,
-                    children: [
-                      AppChip(
-                        texto: 'Todos',
-                        selecionado: controller.categoria.value == null,
-                        onTap: () => controller.escolherCategoria(null),
-                      ),
-                      for (final c in controller.categorias)
-                        AppChip(
-                          texto: c,
-                          selecionado: controller.categoria.value == c,
-                          onTap: () => controller.escolherCategoria(c),
-                        ),
-                    ],
-                  ),
-                ),
+              if (!largo) segmentos,
+              _BuscaECategorias(controller: controller, largo: largo),
               Expanded(
                 child: Obx(() {
                   if (controller.carregando.value &&
@@ -136,7 +112,13 @@ class ProdutosPage extends StatelessWidget {
                   return LayoutBuilder(
                     builder: (context, limites) {
                       final largura = limites.maxWidth;
-                      final colunas = largura < 600 ? 2 : (largura < 900 ? 3 : 4);
+                      // 2 no celular, 3 no tablet; no desktop cabe um card
+                      // a cada ~210 px (4 a 6 por linha).
+                      final colunas = largura < 600
+                          ? 2
+                          : largura < 900
+                              ? 3
+                              : (largura / 210).floor().clamp(4, 6);
                       return RefreshIndicator(
                         color: AppColors.darkMocha420,
                         onRefresh: controller.carregarProdutos,
@@ -161,6 +143,69 @@ class ProdutosPage extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// Busca de produto + chips de categoria. Desktop: lado a lado.
+class _BuscaECategorias extends StatelessWidget {
+  final ProdutosController controller;
+  final bool largo;
+  const _BuscaECategorias({required this.controller, required this.largo});
+
+  @override
+  Widget build(BuildContext context) {
+    final busca = CustomTextField(
+      hintText: 'Buscar produto',
+      controller: controller.buscaController,
+      prefixBuilder: (foco) => Icon(
+        LucideIcons.search,
+        size: 18,
+        color: foco ? AppColors.darkMocha410 : AppColors.darkMocha150,
+      ),
+      mostrarLimpar: true,
+      textColor: AppColors.darkMocha410,
+      borderColor: AppColors.darkMocha180,
+      focusBorderColor: AppColors.darkMocha410,
+      colorHint: AppColors.darkMocha150,
+      cursorColor: AppColors.darkMocha410,
+      borderRadius: BorderRadius.circular(20),
+      onChanged: () => controller.buscar(controller.buscaController.text),
+    );
+    final chips = controller.categorias.isEmpty
+        ? null
+        : SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              spacing: 8,
+              children: [
+                AppChip(
+                  texto: 'Todos',
+                  selecionado: controller.categoria.value == null,
+                  onTap: () => controller.escolherCategoria(null),
+                ),
+                for (final c in controller.categorias)
+                  AppChip(
+                    texto: c,
+                    selecionado: controller.categoria.value == c,
+                    onTap: () => controller.escolherCategoria(c),
+                  ),
+              ],
+            ),
+          );
+    if (largo) {
+      return Row(
+        spacing: 12,
+        children: [
+          SizedBox(width: 360, child: busca),
+          if (chips != null) Expanded(child: chips),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 10,
+      children: [busca, if (chips != null) chips],
     );
   }
 }

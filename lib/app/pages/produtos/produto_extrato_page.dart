@@ -74,7 +74,12 @@ class _ProdutoExtratoPageState extends State<ProdutoExtratoPage> {
           color: AppColors.darkMocha150,
         ),
       ),
-      body: Column(
+      // Desktop: conteúdo centralizado com no máximo 900 px.
+      body: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 900),
+          child: Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
@@ -92,6 +97,8 @@ class _ProdutoExtratoPageState extends State<ProdutoExtratoPage> {
           ),
           Expanded(child: _lista()),
         ],
+          ),
+        ),
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:get/get.dart';
+import 'package:trufapp/app/core/components/abrir_painel.dart';
 import 'package:trufapp/app/core/components/app_calendario.dart';
 import 'package:trufapp/app/core/components/app_chip.dart';
 import 'package:trufapp/app/core/components/apptext.dart';
@@ -38,13 +39,8 @@ class EscolherDatasPainel extends StatefulWidget {
     required Future<Set<DateTime>> Function(DateTime mes) diasComVenda,
     Periodo? atual,
   }) {
-    return Get.bottomSheet<Periodo>(
+    return abrirPainel<Periodo>(
       EscolherDatasPainel(diasComVenda: diasComVenda, atual: atual),
-      isScrollControlled: true,
-      backgroundColor: AppColors.lightMocha10,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
     );
   }
 
@@ -161,6 +157,7 @@ class _EscolherDatasPainelState extends State<EscolherDatasPainel> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 10,
           children: [
+            if (!PainelAberto.emJanela(context))
             Center(
               child: Container(
                 width: 40,

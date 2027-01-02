@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:trufapp/app/core/components/abrir_painel.dart';
 import 'package:trufapp/app/core/components/app_resumo_card.dart';
 import 'package:trufapp/app/core/components/apptext.dart';
 import 'package:trufapp/app/core/components/botao_primario.dart';
@@ -47,16 +48,11 @@ class ReceberTudoPainel extends StatefulWidget {
     required String nomeCliente,
     required List<VendaAberta> abertas,
   }) {
-    return Get.bottomSheet<RecebimentoCliente>(
+    return abrirPainel<RecebimentoCliente>(
       ReceberTudoPainel(
         idCliente: idCliente,
         nomeCliente: nomeCliente,
         abertas: abertas,
-      ),
-      isScrollControlled: true,
-      backgroundColor: AppColors.lightMocha10,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
     );
   }
@@ -161,6 +157,7 @@ class _ReceberTudoPainelState extends State<ReceberTudoPainel> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 12,
           children: [
+            if (!PainelAberto.emJanela(context))
             Center(
               child: Container(
                 width: 40,
